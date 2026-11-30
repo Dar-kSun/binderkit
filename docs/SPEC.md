@@ -426,7 +426,11 @@ binderkit validate challenges/<id>/submission/submission.csv
 binderkit study retrospective          # §8
 binderkit study geometry               # §8 study 2
 binderkit study replication            # §8.6
+binderkit study calibration            # the calibration layer, docs/SPEC_CALIBRATION_LAYER.md
 binderkit benchmark                    # measure before requesting compute
+
+binderkit calibrate designs.csv [--plot FIG.png]   # scores -> measured probabilities
+binderkit select designs.csv --n-wells 20          # spend a budget, state the expectation
 ```
 
 ---

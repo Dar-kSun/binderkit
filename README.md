@@ -66,6 +66,51 @@ The metric code is validated rather than assumed correct: it reproduces the
 release's published epitope, paratope and atom-contact counts **exactly on all
 981 comparable designs**.
 
+### The calibration layer — the studies, as something you can run
+
+`binderkit calibrate` turns a confidence score into a **measured probability of
+binding**; `binderkit select` spends a well budget and says what to expect back.
+Both run offline from a fitted artefact that ships with the package. Isotonic
+regression on the same 1,320 designs, validated by holding out whole targets.
+
+![reliability diagram](studies/calibration/figures/reliability.png)
+
+```bash
+binderkit calibrate designs.csv --plot reliability.png
+binderkit select designs.csv --n-wells 20 --target EGFR
+binderkit study calibration          # refit from the published release
+```
+
+**Held-out, target-grouped calibration error: ECE 0.041, Brier 0.181.** The
+honest comparison is the floor: predicting the campaign base rate for every
+design scores 0.196, so the **Brier skill is +0.079**, and per-target error runs
+0.034 to 0.532. As a probability for *your* target this is barely better than
+the base rate, because the dominant unknown is that target's own base rate.
+Its value is in ranking and allocation, and the tool prints that in its output
+rather than only here.
+
+Two things the layer measured that are worth knowing before building one:
+
+- **A monotone recalibration cannot reorder a ranking.** Top-K by recalibrated
+  probability is the same set of designs as top-K by raw score — identical on
+  every target, at every budget tested. Recalibration changes the number
+  attached to a ranking, not the ranking.
+- **Spreading the budget across the flat top band did not help.** It is
+  implemented and switchable (`--policy banded`), and on leave-one-target-out
+  replay it found 128 binders at 20 wells against 135 for concentrating at the
+  top, with 82 for choosing at random. So concentrating is the default, and the
+  replay that settles it is in the report.
+
+The expected-binders claim passes the gate the brief set for it: replayed on
+held-out targets at 20 wells with a base rate supplied, the interval covered
+**15 of 15** targets and the point estimate was within **2.9 wells** of the
+realised count. Those intervals are wide — on some targets zero to the whole
+budget — and the width is the result, not a defect: one measured target
+returned no binders in its top twenty and another returned twenty.
+
+Full numbers, including a correction to this feature's own brief:
+[`studies/calibration/REPORT.md`](studies/calibration/REPORT.md).
+
 Full numbers: [`studies/retrospective/REPORT.md`](studies/retrospective/REPORT.md)
 and [`studies/interface_geometry/REPORT.md`](studies/interface_geometry/REPORT.md).
 Conclusions withdrawn between sessions, and why:
@@ -87,6 +132,11 @@ A plain-language version for non-specialists is in
   is wired in as a soft ranking signal, never a hard filter.
 - Two wet-lab assays on the same designs agree only **89%** of the time, which
   is a ceiling on what any in-silico metric can be asked to achieve.
+- **A recalibrated probability is not a per-target probability.** The
+  calibration layer is well calibrated across the campaign and badly calibrated
+  on individual targets — held-out per-target ECE runs 0.034 to 0.532 — because
+  it cannot know your target's base rate. `binderkit select` says so every time
+  it runs, and its intervals are wide enough to show it.
 - **Track 3 has no guaranteed testing slot.** Tracks 2 and 3 share one 384-well
   plate per problem, selected by a workflow the organisers have not published.
 - **This repo cannot currently produce a submittable design.** At Tier C, the
@@ -112,14 +162,24 @@ binderkit run --challenge 01-egfr            # full pipeline, writes challenges/
 binderkit validate challenges/01-egfr/submission/submission.csv
 binderkit study retrospective                # study 1: do the scores work?
 binderkit study geometry                     # study 2: does geometry add anything?
+binderkit study replication                  # study 3: replicate the published positive result
+binderkit study calibration                  # refit the calibration layer and revalidate it
+
+binderkit calibrate designs.csv              # scores -> measured probabilities of binding
+binderkit calibrate --plot reliability.png   # the reliability diagram, no input needed
+binderkit select designs.csv --n-wells 20    # which 20 to order, and what to expect back
 ```
+
+`calibrate` and `select` need no network: the fitted curve ships in the package
+as `src/binderkit/data/calibration_ipsae_v1.json`. Only `study calibration`,
+which refits it, downloads the release.
 
 Add `--tier B` to override tier detection, or `--resume` to reuse completed
 stages. Every stage writes `work/<run_id>/<stage>.parquet` and is skipped if its
 output exists, unless `--force`.
 
 ```bash
-pytest -q -m "not slow"      # 96 tests, offline, no GPU, ~4s
+pytest -q -m "not slow"      # 198 tests, offline, no GPU, ~14s
 ruff check . && ruff format --check .
 ```
 
@@ -142,6 +202,12 @@ package.py    submission.csv, METHODS.md, metrics.csv, ranking_full.csv,
               novelty.csv, provenance.json
 validate.py   format checks plus a scan for text that reads as an instruction
               to a model, which is a hard failure
+
+calibration.py  the measured score -> probability map, loaded from a fitted
+              artefact; holds no per-design data and no per-target curve
+selection.py  the well-budget policies, each named and switchable, with the
+              expected-binders arithmetic and its replay-validated interval
+registry.py   reads and checks a contributed campaign (format-only; no service)
 ```
 
 ### Two things it gets right that are easy to get wrong
@@ -183,6 +249,8 @@ consequences.
 | File | What it holds |
 |---|---|
 | [`studies/retrospective/REPORT.md`](studies/retrospective/REPORT.md) | the study: numbers, figures, per-target breakdown, calibration |
+| [`studies/calibration/REPORT.md`](studies/calibration/REPORT.md) | the calibration layer: held-out error, the budget-policy replay, what the brief got wrong |
+| [`docs/CALIBRATION_REGISTRY.md`](docs/CALIBRATION_REGISTRY.md) | the contribution format for sharpening the curve with more campaigns |
 | [`docs/LIMITATIONS.md`](docs/LIMITATIONS.md) | every mock, skip, proxy and guessed threshold |
 | [`docs/BACKGROUND.md`](docs/BACKGROUND.md) | competition rules and prior art, with sources and access dates |
 | [`docs/TOOLS.md`](docs/TOOLS.md) | versions, licences, VRAM, what ran and what did not |
@@ -192,6 +260,7 @@ consequences.
 | [`studies/retrospective/CHANGES.md`](studies/retrospective/CHANGES.md) | conclusions withdrawn, and why |
 | [`studies/retrospective/CHANGEstats.md`](studies/retrospective/CHANGEstats.md) | later corrections, including one that reversed a published sentence |
 | [`docs/SPEC.md`](docs/SPEC.md) | the numbered requirements the code and tests cite |
+| [`docs/SPEC_CALIBRATION_LAYER.md`](docs/SPEC_CALIBRATION_LAYER.md) | the brief the calibration layer was built against |
 | [`docs/LESSONS.md`](docs/LESSONS.md) | what went wrong, and what the fix was |
 | [`portfolio/`](portfolio/) | a single-page summary for a general reader, with its numbers asserted against the studies |
 

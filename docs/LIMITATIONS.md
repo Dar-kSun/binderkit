@@ -160,6 +160,53 @@ number this repo quotes:
   remains the most plausible single explanation of any disagreement, and
   testing it needs GPU time this machine does not have.
 
+## 7c. The calibration layer: what it cannot do
+
+`binderkit calibrate` and `binderkit select` are the first things in this
+repository someone else will act on, so their limits are listed here as well as
+printed in their own output. Full numbers in
+`studies/calibration/REPORT.md`.
+
+- **It is not a per-target probability, and the gap is large.** Held-out
+  target-grouped ECE is 0.041 pooled, but per-target it runs **0.034 to
+  0.532**: the curve under-predicts TREM2 (0.800 observed, 0.294 predicted) and
+  over-predicts MBP (0.000 observed, 0.212 predicted). The dominant unknown is
+  the target's own base rate and the curve does not know it.
+- **As a probability it is barely better than the base rate.** Held-out Brier
+  0.181 against 0.196 for predicting the campaign base rate for every design, a
+  skill of **+0.079**. The ranking value measured in study 1 is real; the
+  probability value, per target, is slight.
+- **It cannot change a ranking.** The fit is monotone, so top-K by recalibrated
+  probability is the same set of designs as top-K by raw score. Anything that
+  claims otherwise has used a non-monotone fit.
+- **The pool it was fitted on was pre-screened on ipSAE**, which is also what
+  it calibrates. It therefore describes an already-filtered pool and the
+  probabilities read too high on a raw, unscreened design set. There is no
+  unscreened corpus available to measure how much too high.
+- **The expected-count point estimate needed a measured bias correction.** The
+  sum of recalibrated probabilities under-counted by about a quarter at every
+  budget tested, so it is scaled by the median held-out replay ratio. The
+  correction reduced the mean absolute error in four of six validation cells
+  and increased it in two, both at the largest budget. The unscaled sum is kept
+  in the output.
+- **The expected-count intervals are wide to the point of being nearly
+  uninformative on some targets**, running from zero to the whole budget. They
+  cover (15/15 held-out targets at 20 wells with a base rate supplied), which
+  is the gate they had to pass; they are wide because 15 targets is a small
+  number of independent units.
+- **The base-rate shift assumes the score distribution within binders and
+  within non-binders is the same on your target as on the fitted campaign**,
+  with only the mix differing. That assumption is not testable from a user's
+  data and is stated in the output whenever a base rate is supplied.
+- **`MIN_BIN = 30` and `ALPHA = 10` are chosen a priori, not fitted.** Held-out
+  ECE moves between 0.029 and 0.091 and Brier between 0.180 and 0.184 across
+  the twelve settings tried, so nothing rests on them; the sensitivity table in
+  the report is a check, not the menu they were picked from.
+- **The registry is a format, not a service.** `docs/CALIBRATION_REGISTRY.md`
+  specifies the file and the contribution path and `binderkit.registry`
+  validates one. Nothing uploads anything, and no campaign has been
+  contributed.
+
 ## 8. Environment and process
 
 - **Nothing here ran in a sandbox.** Development was on native Windows with no

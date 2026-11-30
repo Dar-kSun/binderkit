@@ -189,3 +189,63 @@ Appended each session. Things worth not relearning.
   report writers appended a trailing blank line and `end-of-file-fixer`
   removed it, so every regeneration produced a spurious diff. Fix the
   generator, not the file.
+
+## Session 5 — the calibration layer
+
+### Scientific
+
+- **Check the brief's premise against the data before building on it.** The
+  brief for this feature said the reliability curve inverts above 0.6 and that
+  ranking by raw score therefore lands in an anti-calibrated regime. The first
+  half is study 1's number and is right; the second does not follow. The
+  inversion belongs to study 1's *fitted logistic model probability*, not to
+  the raw confidence score, whose observed rate rises across all ten deciles.
+  Half an hour of looking at the deciles before writing any code changed what
+  the default selection policy should be. A premise inherited from your own
+  earlier work is exactly the kind nobody re-checks.
+- **Flat is not inverted, and they call for different remedies.** A flat band
+  means the score cannot order those designs, so any tie-break is defensible
+  and the question is empirical. An inverted band would mean the score orders
+  them backwards, which makes taking the top actively wrong. The brief's remedy
+  was written for the second case and the data showed the first.
+- **A monotone recalibration cannot reorder a ranking.** Obvious once stated,
+  and it was not stated anywhere in the brief, which asked for the
+  recalibrated selection to be compared against "the naive strategy, top-K by
+  raw score" as though they could differ. They cannot. What recalibration buys
+  is the number attached to the ranking.
+
+### Statistical
+
+- **Report the trivial floor next to the headline, or the headline lies.** A
+  constant equal to the base rate has an expected calibration error of exactly
+  zero: it is perfectly calibrated in aggregate and useless. Quoting ECE alone
+  would have made this layer look far better than it is. The Brier skill
+  against that floor is +0.079, and that number is what belongs in the README.
+- **Aggregate calibration can hide per-group calibration completely.** Pooled
+  held-out ECE 0.041; per-target held-out ECE from 0.034 to 0.532. The pooled
+  number is not wrong, it is answering a question nobody asked.
+- **An interval that resamples the fit does not cover a new group.** Resampling
+  targets gives the uncertainty in the *average* curve, which shrinks like
+  one over root fifteen. What a user needs is the spread for *one* target,
+  which does not shrink at all. The first construction covered 11 of 15 and
+  looked fine until it was replayed; carrying a per-target multiplicative error
+  measured by replay brought it to 15 of 15.
+- **Validate a point estimate, not just its interval.** The interval covered
+  while the point estimate under-counted by a quarter at every budget, in the
+  same direction. Coverage alone would never have caught it.
+
+### Engineering
+
+- **Do not interpolate a step function to make it look smoother.** Isotonic
+  regression supports fourteen levels on this data; interpolating between knots
+  handed back a distinct probability for nearly every one of 1,320 designs,
+  implying a resolution the fit does not have, and destroyed the plateaus the
+  selection policies read to decide where a tie-break is a policy choice.
+- **A policy that silently returns fewer wells than the budget is unusable.**
+  The `spread` rule filled only the bands above the mean and quietly handed
+  back eleven wells when asked for twenty. A test that asserted every policy
+  spends the whole budget caught it.
+- **Put the artefact in the package, the fit in the studies.** `binderkit
+  calibrate` loads a committed JSON and needs no network, no GPU and no study
+  code; `binderkit study calibration` refits it from the release. The same
+  split keeps `src/` from importing `studies/`.
