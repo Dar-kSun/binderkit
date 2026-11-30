@@ -24,7 +24,7 @@ something that still implies an effect.
 from __future__ import annotations
 
 import logging
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Iterator, Sequence
 from dataclasses import dataclass
 
 import numpy as np
@@ -364,6 +364,50 @@ def _group_index(groups: np.ndarray) -> tuple[np.ndarray, dict]:
     return uniq, {g: np.flatnonzero(groups == g) for g in uniq}
 
 
+def grouped_resample(
+    groups: np.ndarray, *, n_boot: int = N_BOOT, seed: int = RNG_SEED
+) -> Iterator[tuple[np.ndarray, np.ndarray]]:
+    """Yield `(row_indices, relabelled_groups)` for each grouped bootstrap replicate.
+
+    **This is the only place in the repository that resamples targets.** Every
+    interval anywhere -- the paired differences, the selection correction, the
+    calibration curve band, the expected-binders interval in
+    `binderkit.selection` -- comes through here, so there is one definition of
+    "resample whole targets with replacement" to audit rather than several that
+    might drift apart.
+
+    Each replicate draws `len(unique(groups))` targets with replacement and
+    concatenates their rows. The returned group labels are **relabelled** with
+    a draw index: without that, a target drawn twice would merge into a single
+    group and any within-target statistic would be computed on a chimera of
+    two copies of the same target rather than on two targets.
+
+    Parameters
+    ----------
+    groups
+        Group label per row, normally the target name.
+    n_boot
+        Number of replicates to yield.
+    seed
+        Seed for the replicate draws.
+
+    Yields
+    ------
+    tuple of numpy.ndarray
+        Row indices into the original arrays, and the relabelled group
+        identifiers for those rows, in the same order.
+    """
+    rng = np.random.default_rng(seed)
+    uniq, idx_by = _group_index(groups)
+    for _ in range(n_boot):
+        picked = rng.choice(uniq, size=len(uniq), replace=True)
+        idx = np.concatenate([idx_by[g] for g in picked])
+        relabelled = np.concatenate(
+            [np.full(len(idx_by[g]), f"{g}#{i}") for i, g in enumerate(picked)]
+        )
+        yield idx, relabelled
+
+
 def paired_bootstrap_difference(
     y: np.ndarray,
     score_a: np.ndarray,
@@ -388,18 +432,9 @@ def paired_bootstrap_difference(
 
     point_a = stat(y, score_a, groups)
     point_b = stat(y, score_b, groups)
-    rng = np.random.default_rng(seed)
-    uniq, idx_by = _group_index(groups)
 
     diffs: list[float] = []
-    for _ in range(n_boot):
-        picked = rng.choice(uniq, size=len(uniq), replace=True)
-        idx = np.concatenate([idx_by[g] for g in picked])
-        # Resampled groups must be relabelled, or duplicated targets merge into
-        # one group and the within-target statistic is computed on a chimera.
-        relabelled = np.concatenate(
-            [np.full(len(idx_by[g]), f"{g}#{i}") for i, g in enumerate(picked)]
-        )
+    for idx, relabelled in grouped_resample(groups, n_boot=n_boot, seed=seed):
         va = stat(y[idx], score_a[idx], relabelled)
         vb = stat(y[idx], score_b[idx], relabelled)
         if va == va and vb == vb:
@@ -453,8 +488,6 @@ def selection_corrected_bootstrap(
     the gap between the naive and corrected point estimates is the size of the
     winner's curse.
     """
-    rng = np.random.default_rng(seed)
-    uniq, idx_by = _group_index(groups)
     names = list(scores)
 
     observed = {n: stat(y, scores[n], groups) for n in names}
@@ -462,12 +495,7 @@ def selection_corrected_bootstrap(
 
     best_vals: list[float] = []
     winners: dict[str, int] = {}
-    for _ in range(n_boot):
-        picked = rng.choice(uniq, size=len(uniq), replace=True)
-        idx = np.concatenate([idx_by[g] for g in picked])
-        relabelled = np.concatenate(
-            [np.full(len(idx_by[g]), f"{g}#{i}") for i, g in enumerate(picked)]
-        )
+    for idx, relabelled in grouped_resample(groups, n_boot=n_boot, seed=seed):
         vals = {}
         for n in names:
             s = scores[n][idx]
