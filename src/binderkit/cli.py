@@ -4,7 +4,9 @@ binderkit compute
 binderkit run --challenge 01-egfr [--tier auto|A|B|C] [--resume] [--force]
 binderkit package --challenge 01-egfr
 binderkit validate <submission.csv>
-binderkit study retrospective
+binderkit study retrospective|geometry|replication|calibration
+binderkit calibrate designs.csv [--plot FIG.png]
+binderkit select designs.csv --n-wells 20
 """
 
 from __future__ import annotations
@@ -14,7 +16,7 @@ import logging
 import sys
 from pathlib import Path
 
-from binderkit import compute, stages
+from binderkit import calibrate_cli, compute, stages
 from binderkit.config import Config
 from binderkit.novelty import Reference, gate, read_fasta
 from binderkit.objectives.ortholog import epitope_conservation
@@ -248,6 +250,10 @@ def cmd_study(args: argparse.Namespace) -> int:
         from studies.replication.run import main as rep_main
 
         return rep_main()
+    if args.which == "calibration":
+        from studies.calibration.fit import main as cal_main
+
+        return cal_main(force_download=args.force)
     log.error("unknown study %r", args.which)
     return 2
 
@@ -274,9 +280,14 @@ def build_parser() -> argparse.ArgumentParser:
     v.set_defaults(func=cmd_validate)
 
     s = sub.add_parser("study", help="run a study")
-    s.add_argument("which", choices=["retrospective", "geometry", "replication"])
+    s.add_argument("which", choices=["retrospective", "geometry", "replication", "calibration"])
     s.add_argument("--force", action="store_true", help="re-download source data")
     s.set_defaults(func=cmd_study)
+
+    # `calibrate` and `select` live in their own module: they are the only
+    # commands whose output someone else acts on, so their argument handling,
+    # refusals and caveat printing are kept in one readable place.
+    calibrate_cli.add_parsers(sub)
 
     return p
 
@@ -284,6 +295,8 @@ def build_parser() -> argparse.ArgumentParser:
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     _setup_logging(args.verbose)
+    if args.cmd in ("calibrate", "select"):
+        return calibrate_cli.dispatch(args)
     return int(args.func(args))
 
 

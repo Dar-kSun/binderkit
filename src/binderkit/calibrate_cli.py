@@ -1,0 +1,460 @@
+"""`binderkit calibrate` and `binderkit select` (`docs/SPEC_CALIBRATION_LAYER.md`).
+
+Kept out of `cli.py` because the calibration layer is the first thing in this
+repository someone else will *act on*, and its argument handling, its refusals
+and its caveat printing are worth reading in one place.
+
+The two commands share everything except what they do at the end: read a CSV,
+find the score column, match it to a fitted curve, recalibrate, and print the
+caveats that apply. `calibrate` then writes a per-design table; `select` spends
+a budget and states what it expects back.
+"""
+
+from __future__ import annotations
+
+import argparse
+import logging
+import sys
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+
+from binderkit import calibration as cal
+from binderkit import selection as sel
+
+log = logging.getLogger("binderkit.calibrate")
+
+#: Column names searched for a confidence score, in order, when `--score-col`
+#: is not given. All are ipSAE-family, because that is what the curves are
+#: fitted on; a column outside this family must be named explicitly and is
+#: warned about.
+SCORE_COL_CANDIDATES = (
+    "ipsae_mean",
+    "ipsae",
+    "ipsae_min",
+    "confidence",
+    "score",
+)
+
+
+class UsageError(Exception):
+    """A problem with the invocation, reported without a traceback."""
+
+
+# --------------------------------------------------------------------------
+# Input
+# --------------------------------------------------------------------------
+
+
+def resolve_score_column(df: pd.DataFrame, explicit: str | None) -> str:
+    """Find the score column, or say exactly what was looked for and found.
+
+    Raises
+    ------
+    UsageError
+        When no candidate is present. Guessing a numeric column would
+        calibrate an arbitrary quantity against wet-lab binding.
+    """
+    if explicit:
+        if explicit not in df.columns:
+            raise UsageError(
+                f"--score-col {explicit!r} is not in the input. Columns: "
+                f"{', '.join(map(str, df.columns))}"
+            )
+        return explicit
+    for c in SCORE_COL_CANDIDATES:
+        if c in df.columns:
+            return c
+    for c in df.columns:
+        if str(c).startswith("ipsae_min_"):
+            return str(c)
+    raise UsageError(
+        "no confidence score column found. Looked for "
+        f"{', '.join(SCORE_COL_CANDIDATES)} and any `ipsae_min_*`. Pass --score-col."
+    )
+
+
+def resolve_kind(model: cal.CalibrationModel, score_col: str, explicit: str | None) -> str:
+    """Decide which fitted curve applies to this column.
+
+    A column whose name matches a fitted kind uses that kind. Anything else
+    must be stated with `--score-kind`, and is warned about: silently reusing
+    the default curve would calibrate one predictor's scores on another
+    predictor's mapping, which is the kind of error that leaves no trace in the
+    output.
+    """
+    if explicit:
+        model.curve(explicit)  # raises with the available kinds listed
+        return explicit
+    if score_col in model.curves:
+        return score_col
+    raise UsageError(
+        f"the score column {score_col!r} does not match a fitted calibration. "
+        f"Fitted kinds: {', '.join(sorted(model.curves))}. Pass --score-kind to say which "
+        "curve your scores are on; the tool will not guess, because calibrating one "
+        "predictor's scores against another's mapping is a silent error."
+    )
+
+
+def read_designs(path: Path) -> pd.DataFrame:
+    """Read the input CSV.
+
+    Raises
+    ------
+    UsageError
+        On an unreadable or empty file.
+    """
+    if not path.is_file():
+        raise UsageError(f"no such file: {path}")
+    try:
+        df = pd.read_csv(path)
+    except Exception as exc:  # noqa: BLE001 - report the parse failure plainly
+        raise UsageError(f"could not read {path}: {type(exc).__name__}: {exc}") from exc
+    if df.empty:
+        raise UsageError(f"{path} has no rows")
+    return df
+
+
+def _design_ids(df: pd.DataFrame) -> pd.Series:
+    for c in ("design_id", "full_name", "name", "id", "design"):
+        if c in df.columns:
+            return df[c].astype(str)
+    return pd.Series([f"row{i}" for i in range(len(df))], index=df.index)
+
+
+def _base_rate(
+    model: cal.CalibrationModel, target: str | None, explicit: float | None
+) -> tuple[float | None, str]:
+    """The base rate to condition on, and a line saying where it came from.
+
+    A target name is **never** used to pick a per-target curve, only to look up
+    a historical rate, and only when that target is one of the measured
+    fifteen. `docs/SPEC_CALIBRATION_LAYER.md` section 3.3.
+    """
+    if explicit is not None:
+        if not 0.0 < explicit < 1.0:
+            raise UsageError(f"--base-rate must be in (0, 1), got {explicit}")
+        return explicit, f"base rate {explicit:.3f}, supplied on the command line"
+    if target is not None and target in model.target_base_rates:
+        r = model.target_base_rates[target]
+        return r, (
+            f"base rate {r:.3f}, the rate measured for {target!r} in the fitted campaign. "
+            "This is a historical rate for that target, not a calibration of it."
+        )
+    return None, (
+        f"no base rate: probabilities are at the campaign average of {model.base_rate:.3f}"
+    )
+
+
+# --------------------------------------------------------------------------
+# calibrate
+# --------------------------------------------------------------------------
+
+
+def run_calibrate(args: argparse.Namespace) -> int:
+    """Recalibrate a CSV of designs, and optionally draw the reliability diagram."""
+    model = cal.load_model(args.model)
+
+    if args.plot and not args.input:
+        from binderkit.calibration_plot import reliability_diagram
+
+        out = Path(args.plot)
+        reliability_diagram(model, args.score_kind, out)
+        print(f"wrote {out}")
+        return 0
+
+    if not args.input:
+        raise UsageError("give an input CSV, or --plot PATH to draw the curve on its own")
+
+    df = read_designs(Path(args.input))
+    score_col = resolve_score_column(df, args.score_col)
+    kind = resolve_kind(model, score_col, args.score_kind)
+    base_rate, base_line = _base_rate(model, args.target, args.base_rate)
+
+    scores = pd.to_numeric(df[score_col], errors="coerce").to_numpy(dtype=float)
+    pred = model.predict(scores, kind=kind, base_rate=base_rate)
+
+    out = pd.DataFrame(
+        {
+            "design_id": _design_ids(df),
+            "raw_score": scores,
+            "p_bind": pred["p"],
+            "p_bind_lo": pred["p_lo"],
+            "p_bind_hi": pred["p_hi"],
+            "out_of_range": pred[cal.OUT_OF_RANGE_FLAG],
+        }
+    )
+    n_oor = int(out["out_of_range"].sum())
+    n_missing = int(np.isnan(scores).sum())
+
+    c = model.curve(kind)
+    print()
+    print(f"binderkit calibrate -- model {model.version}, curve `{kind}`")
+    print(
+        f"  {len(df)} design(s), score column {score_col!r}, fitted range "
+        f"[{c.fitted_lo:.3f}, {c.fitted_hi:.3f}]"
+    )
+    print(f"  {base_line}")
+    print()
+    head = out.head(args.head)
+    with pd.option_context("display.width", 110, "display.max_columns", 20):
+        print(
+            head.to_string(
+                index=False,
+                float_format=lambda v: "" if pd.isna(v) else f"{v:.3f}",
+            )
+        )
+    if len(out) > len(head):
+        print(f"  ... {len(out) - len(head)} more row(s)")
+    print()
+    print(
+        f"  recalibrated probability: {np.nanmin(out['p_bind']):.3f} to "
+        f"{np.nanmax(out['p_bind']):.3f} (median {np.nanmedian(out['p_bind']):.3f})"
+    )
+
+    if args.output:
+        Path(args.output).parent.mkdir(parents=True, exist_ok=True)
+        out.to_csv(args.output, index=False)
+        print(f"  wrote {args.output}")
+
+    if args.plot:
+        from binderkit.calibration_plot import reliability_diagram
+
+        reliability_diagram(model, kind, Path(args.plot))
+        print(f"  wrote {args.plot}")
+
+    print(
+        cal.format_caveats(
+            cal.caveats(
+                model,
+                command="calibrate",
+                kind=kind,
+                target=args.target,
+                base_rate=base_rate,
+                n_out_of_range=n_oor,
+                n_missing=n_missing,
+            )
+        )
+    )
+    return 0
+
+
+# --------------------------------------------------------------------------
+# select
+# --------------------------------------------------------------------------
+
+
+def _ratios_for_budget(curve: cal.CalibrationCurve, k: int) -> tuple[list[float], str]:
+    """Replay ratios for the nearest validated budget, and a note if it is not K.
+
+    The expected-count interval was validated at the budgets in
+    `studies/calibration/fit.py`. For a budget between them the nearest
+    validated set is used and the output says so, rather than implying the
+    interval was checked at K.
+    """
+    if not curve.count_ratios:
+        return [], "no replay ratios in the artefact: no interval can be given"
+    budgets = sorted(int(b) for b in curve.count_ratios)
+    if k in budgets:
+        return curve.count_ratios[str(k)], ""
+    nearest = min(budgets, key=lambda b: abs(b - k))
+    return curve.count_ratios[str(nearest)], (
+        f"The interval uses the replay ratios measured at {nearest} wells, the nearest "
+        f"budget validated; coverage was checked at {', '.join(map(str, budgets))} wells, "
+        f"not at {k}."
+    )
+
+
+def run_select(args: argparse.Namespace) -> int:
+    """Spend a well budget, and say what it is expected to return."""
+    model = cal.load_model(args.model)
+    df = read_designs(Path(args.input))
+    score_col = resolve_score_column(df, args.score_col)
+    kind = resolve_kind(model, score_col, args.score_kind)
+    base_rate, base_line = _base_rate(model, args.target, args.base_rate)
+
+    scores = pd.to_numeric(df[score_col], errors="coerce").to_numpy(dtype=float)
+    pred = model.predict(scores, kind=kind, base_rate=base_rate)
+    p = pred["p"]
+    ids = _design_ids(df)
+    c = model.curve(kind)
+    ratios, ratio_note = _ratios_for_budget(c, args.n_wells)
+
+    chosen = sel.select(p, scores, args.n_wells, policy=args.policy, seed=args.seed)
+    exp = sel.expected_binders(
+        p[chosen.indices],
+        count_ratios=ratios,
+        policy=args.policy,
+        base_rate_supplied=base_rate is not None,
+        seed=args.seed,
+    )
+
+    # The comparisons the brief requires: what the user does today, and the floor.
+    naive = sel.select(p, scores, args.n_wells, policy="naive", seed=args.seed)
+    naive_exp = sel.expected_binders(
+        p[naive.indices],
+        count_ratios=ratios,
+        policy="naive",
+        base_rate_supplied=base_rate is not None,
+        seed=args.seed,
+    )
+    floor = sel.random_floor(p, args.n_wells)
+    overlap = len(np.intersect1d(chosen.indices, naive.indices))
+
+    print()
+    print(f"binderkit select -- model {model.version}, curve `{kind}`, policy `{args.policy}`")
+    print(
+        f"  {len(df)} design(s) in, {len(chosen.indices)} well(s) out of a budget of {args.n_wells}"
+    )
+    print(f"  {base_line}")
+    print()
+    print("THE DESIGNS TO ORDER")
+    picked = pd.DataFrame(
+        {
+            "design_id": ids.to_numpy()[chosen.indices],
+            "raw_score": scores[chosen.indices],
+            "p_bind": p[chosen.indices],
+            "out_of_range": pred[cal.OUT_OF_RANGE_FLAG][chosen.indices],
+        }
+    ).sort_values(["p_bind", "raw_score"], ascending=False)
+    picked.insert(0, "order", np.arange(1, len(picked) + 1))
+    with pd.option_context("display.width", 110):
+        print(
+            picked.head(args.head).to_string(
+                index=False, float_format=lambda v: "" if pd.isna(v) else f"{v:.3f}"
+            )
+        )
+    if len(picked) > args.head:
+        print(f"  ... {len(picked) - args.head} more")
+    print()
+    print(f"WHY THESE: {chosen.rationale}")
+    print()
+    print("WHAT TO EXPECT BACK")
+    print(
+        f"  {args.policy:<8} expected true binders  {exp.point:6.1f}   "
+        f"95% interval [{exp.lo:.0f}, {exp.hi:.0f}]"
+    )
+    print(
+        f"  {'naive':<8} top-{args.n_wells} by raw score     {naive_exp.point:6.1f}   "
+        f"95% interval [{naive_exp.lo:.0f}, {naive_exp.hi:.0f}]   "
+        f"({overlap}/{len(chosen.indices)} designs shared with `{args.policy}`)"
+    )
+    print(f"  {'random':<8} the floor              {floor:6.1f}")
+    print()
+    print(
+        f"  The point estimate is the sum of the recalibrated probabilities "
+        f"({exp.point_raw:.1f}) scaled by {exp.replay_factor:.2f}, the median "
+        "realised-over-expected ratio measured by replaying this budget on each held-out "
+        "target. The unscaled sum under-counted by about a quarter on every budget tested."
+    )
+    if ratio_note:
+        print(f"  {ratio_note}")
+
+    if args.output:
+        Path(args.output).parent.mkdir(parents=True, exist_ok=True)
+        picked.to_csv(args.output, index=False)
+        print(f"  wrote {args.output}")
+
+    lines = cal.caveats(
+        model,
+        command="select",
+        kind=kind,
+        target=args.target,
+        base_rate=base_rate,
+        n_out_of_range=int(pred[cal.OUT_OF_RANGE_FLAG][chosen.indices].sum()),
+        n_missing=int(np.isnan(scores).sum()),
+    )
+    lines.append(
+        "INTERVAL WIDTH IS THE RESULT. These intervals are wide, and on some targets they "
+        "run from zero to the whole budget. One of the fifteen measured targets returned no "
+        "binders in its top twenty and another returned twenty, so that is what fifteen "
+        "targets support. A narrower interval here would be a fabrication. See "
+        "studies/calibration/REPORT.md section 4 for the measured coverage."
+    )
+    print(cal.format_caveats(lines))
+    return 0
+
+
+# --------------------------------------------------------------------------
+# Parsers
+# --------------------------------------------------------------------------
+
+
+def _add_shared(p: argparse.ArgumentParser) -> None:
+    p.add_argument("--score-col", default=None, help="score column in the input CSV")
+    p.add_argument(
+        "--score-kind",
+        default=None,
+        help="which fitted curve the scores are on (default: match the column name)",
+    )
+    p.add_argument(
+        "--target",
+        default=None,
+        help="target name; used ONLY to look up a historical base rate, never to calibrate",
+    )
+    p.add_argument(
+        "--base-rate",
+        type=float,
+        default=None,
+        help="known base rate for this target, in (0, 1)",
+    )
+    p.add_argument("--model", default=None, help="path to a calibration artefact")
+    p.add_argument("-o", "--output", default=None, help="write the result to this CSV")
+    p.add_argument("--head", type=int, default=15, help="rows to print (default 15)")
+
+
+def add_parsers(sub: argparse._SubParsersAction) -> None:
+    """Attach `calibrate` and `select` to the top-level parser."""
+    c = sub.add_parser(
+        "calibrate",
+        help="turn confidence scores into measured probabilities of binding",
+        description=(
+            "Recalibrate a CSV of designs against the mapping measured on 1,320 designs "
+            "with wet-lab outcomes. Prints the caveats that apply to the result."
+        ),
+    )
+    c.add_argument("input", nargs="?", default=None, help="CSV of designs")
+    _add_shared(c)
+    c.add_argument(
+        "--plot",
+        nargs="?",
+        const="calibration.png",
+        default=None,
+        metavar="PATH",
+        help="write the reliability diagram; works with no input CSV",
+    )
+    c.set_defaults(func=run_calibrate)
+
+    s = sub.add_parser(
+        "select",
+        help="spend a well budget and state what it is expected to return",
+        description=(
+            "Choose which designs to order from a fixed budget, with the expected number "
+            "of true binders, the same number for ranking by raw score, and the random "
+            "floor."
+        ),
+    )
+    s.add_argument("input", help="CSV of designs")
+    s.add_argument("--n-wells", type=int, required=True, help="the well budget")
+    s.add_argument(
+        "--policy",
+        default=sel.DEFAULT_POLICY,
+        choices=sel.POLICIES,
+        help=f"selection rule (default {sel.DEFAULT_POLICY}; see binderkit/selection.py)",
+    )
+    s.add_argument("--seed", type=int, default=0, help="seed for the random policy")
+    _add_shared(s)
+    s.set_defaults(func=run_select)
+
+
+def dispatch(args: argparse.Namespace) -> int:
+    """Run the chosen command, turning a `UsageError` into a clean exit."""
+    try:
+        return int(args.func(args))
+    except UsageError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 2
+    except (FileNotFoundError, KeyError, ValueError) as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 2
