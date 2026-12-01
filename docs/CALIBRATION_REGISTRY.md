@@ -26,8 +26,18 @@ same fifteen would.
 
 ## What a contribution is
 
-One file per campaign, JSON, one record per design, carrying **the in-silico
-score and the adjudicated outcome, and nothing that identifies the molecule.**
+One file per campaign, JSON, carrying **the filter ledger, then one record per
+design with the in-silico score and the adjudicated outcome, and nothing that
+identifies the molecule.**
+
+The ledger comes first in that sentence on purpose. A score-and-outcome file
+sharpens the curve; a score-and-outcome file *with its filter record* also
+makes the hit rate comparable to someone else's, which is the gap the field has
+actually complained about (`docs/SPEC_CAMPAIGN_REPORT.md` sections 1 and 4.5).
+Version 1 of this format carried only the scores and outcomes. Version 2
+requires the ledger, and a version 1 file is rejected with that explanation
+rather than silently upgraded. No version 1 contribution was ever received, so
+nothing is being broken.
 
 Sequences are deliberately not part of the format. A contributor should be able
 to sharpen a public curve without publishing their designs, and a registry that
@@ -37,7 +47,7 @@ enough to stand on its own.
 
 ```json
 {
-  "schema": "binderkit-calibration-contribution/1",
+  "schema": "binderkit-calibration-contribution/2",
   "campaign_id": "yourlab-2027-01",
   "contributor": "a name or handle you are willing to have cited",
   "licence": "CC BY 4.0",
@@ -60,6 +70,13 @@ enough to stand on its own.
   "selection": {
     "pre_filtered_on": "ipsae_min_boltz2 > 0.5",
     "pool_before_filter": 9400,
+    "stages": [
+      {"name": "backbone generation", "n_in": 9400, "n_out": 9400, "note": "no filter"},
+      {"name": "self-consistency", "column": "rmsd_refold", "threshold": "< 2.0",
+       "n_in": 9400, "n_out": 1210},
+      {"name": "co-fold confidence", "column": "ipsae_min_boltz2", "threshold": ">= 0.5",
+       "n_in": 1210, "n_out": 96}
+    ],
     "notes": "the pool scored here is already screened; see section 'Selection'"
   },
   "designs": [
@@ -79,6 +96,7 @@ enough to stand on its own.
 | `score_method.name` + `.predictor` + `.version` | **a score is meaningless without them.** `ipsae_min` from two predictor versions are two different quantities, and merging them would quietly blur the curve |
 | `assay.adjudication` | how a yes/no was reached from the raw readout. The repository's own label is model-adjudicated over two assays that disagree 11% of the time; another campaign's "bound" may mean something else |
 | `selection.pre_filtered_on` | **the single most important field**, and the one most likely to be left out. See below |
+| `selection.stages` | the filter ledger: what each step filtered on, and how many went in and came out. `[]` is valid and means nothing was filtered. See below |
 | `designs[].target` | the unit of independence. Every fit groups by it |
 | `designs[].score`, `designs[].bound` | the measurement |
 
@@ -98,6 +116,38 @@ So `selection.pre_filtered_on` is required, and `null` is a valid value meaning
 "nothing was filtered", not "we did not record it". The validator rejects a
 missing key and accepts an explicit `null`.
 
+### The filter ledger
+
+`selection.pre_filtered_on` is one sentence. `selection.stages` is the
+accounting behind it, and it is the same shape `binderkit report` reads, so a
+record kept for one serves the other without translation.
+
+Each stage needs `name`, `n_in` and `n_out`. `column` and `threshold` are
+optional, because a stage can be a manual or structural step with no column
+behind it — but a stage with a threshold and no column is warned about, since
+nobody can tell what the threshold was applied to.
+
+The validator checks the ledger as hard as it checks the scores:
+
+- **The counts must chain.** One stage's survivors are the next stage's input.
+  A ledger that does not chain describes two different campaigns and there is
+  no way to tell from the file which one it is, so it is an error, not a
+  warning.
+- **A stage cannot return more designs than it was given.**
+- **A threshold must be readable.** It is parsed by
+  `binderkit.campaign.parse_threshold` against a closed list of six
+  comparisons, and is never evaluated as an expression. `">= 0.6"` and `"0.6"`
+  are fine; anything else is rejected rather than guessed at.
+- **An empty list is a claim, not a blank.** `[]` records that nothing was
+  filtered. If the pool *was* filtered and the stages were simply not kept, say
+  that in `selection.notes` instead; the validator warns on an empty list for
+  that reason.
+- **The last stage's survivor count is compared with the number of designs in
+  the file.** A mismatch is a warning, not an error, because contributing only
+  the designs that have outcomes is normal and legitimate — but whatever
+  selected those designs out of the survivors conditions the hit rate anyone
+  computes from the file, so the warning asks for it in `selection.notes`.
+
 ## Validating a contribution before sending it
 
 ```bash
@@ -107,9 +157,9 @@ python -c "from binderkit.registry import validate_file; import sys; \
 ```
 
 The checks are in `src/binderkit/registry.py` and are deliberately dull: the
-schema tag, the required fields, score and outcome types, at least
-`MIN_DESIGNS_PER_TARGET` designs on each target, both outcome classes present
-somewhere, and no field that looks like a sequence. They catch the mistakes
+schema tag, the required fields, score and outcome types, the ledger checks
+above, at least `MIN_DESIGNS_PER_TARGET` designs on each target, both outcome
+classes present somewhere, and no field that looks like a sequence. They catch the mistakes
 that would otherwise be found after merging, which is too late.
 
 ## The contribution path

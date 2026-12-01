@@ -18,7 +18,13 @@ import re
 from dataclasses import dataclass, field
 from pathlib import Path
 
-SCHEMA = "binderkit-calibration-contribution/1"
+SCHEMA = "binderkit-calibration-contribution/2"
+
+#: Version 1 carried scores and outcomes but no filter ledger. It is read for
+#: the error message only: a version 1 file is rejected with an explanation,
+#: not silently upgraded, because the field it lacks is the one the whole
+#: format exists to collect. No contribution in version 1 was ever received.
+SCHEMA_V1 = "binderkit-calibration-contribution/1"
 
 #: A target with fewer designs than this cannot support a calibration level and
 #: drags the grouped fit around, so it is rejected rather than quietly carried.
@@ -27,10 +33,14 @@ MIN_DESIGNS_PER_TARGET = 20
 REQUIRED_TOP = ("schema", "campaign_id", "licence", "score_method", "assay", "selection", "designs")
 REQUIRED_SCORE_METHOD = ("name", "predictor", "version")
 REQUIRED_ASSAY = ("method", "adjudication")
-#: Required as a *key*. `null` is a valid value and means "nothing was
+#: Required as *keys*. `null` and `[]` are valid values and mean "nothing was
 #: filtered"; an absent key means "we did not record it", which is different
 #: and is rejected. See `docs/CALIBRATION_REGISTRY.md`.
-REQUIRED_SELECTION = ("pre_filtered_on",)
+REQUIRED_SELECTION = ("pre_filtered_on", "stages")
+#: Each stage's own required keys. `column` and `threshold` are not required,
+#: because a stage can be a manual or structural step with no column behind it,
+#: but the counts are: a ledger without them cannot be checked or compared.
+REQUIRED_STAGE = ("name", "n_in", "n_out")
 REQUIRED_DESIGN = ("target", "score", "bound")
 
 #: Anything that looks like a protein sequence does not belong in a
@@ -50,6 +60,7 @@ class ValidationResult:
     n_designs: int = 0
     n_targets: int = 0
     n_bound: int = 0
+    n_stages: int = 0
 
     @property
     def ok(self) -> bool:
@@ -60,7 +71,8 @@ class ValidationResult:
         """A human-readable report."""
         head = (
             f"{self.path}: {'PASSED' if self.ok else 'FAILED'} "
-            f"({self.n_designs} designs, {self.n_targets} targets, {self.n_bound} bound)"
+            f"({self.n_designs} designs, {self.n_targets} targets, {self.n_bound} bound, "
+            f"{self.n_stages} filter stage(s))"
         )
         lines = [head]
         lines += [f"  error:   {e}" for e in self.errors]
@@ -70,6 +82,80 @@ class ValidationResult:
 
 def _looks_like_sequence(value: object) -> bool:
     return isinstance(value, str) and bool(_SEQUENCE_LIKE.match(value.strip()))
+
+
+def _check_stages(r: ValidationResult, stages: object) -> None:
+    """Check a contributed filter ledger, in place on `r`.
+
+    The ledger is the field this format exists to collect
+    (`docs/SPEC_CAMPAIGN_REPORT.md` section 4.5), so it is checked as hard as
+    the scores are: each stage names itself and its counts, the counts form a
+    chain, and a recorded threshold is one `binderkit.campaign` can read. An
+    empty list is valid and means nothing was filtered.
+    """
+    from binderkit.campaign import parse_threshold
+
+    if not isinstance(stages, list):
+        r.errors.append(
+            "selection.stages must be a list of filter stages, or [] to mean nothing was "
+            "filtered. See docs/CALIBRATION_REGISTRY.md."
+        )
+        return
+    if not stages:
+        r.warnings.append(
+            "selection.stages is empty, which records that nothing was filtered. If the "
+            "pool was filtered and the stages were simply not kept, say so in "
+            "selection.notes rather than leaving the list empty: an empty ledger is read "
+            "as a claim."
+        )
+        return
+
+    r.n_stages = len(stages)
+    previous_out: int | None = None
+    for i, stage in enumerate(stages):
+        where = f"selection.stages[{i}]"
+        if not isinstance(stage, dict):
+            r.errors.append(f"{where} must be an object")
+            previous_out = None
+            continue
+        for key in REQUIRED_STAGE:
+            if stage.get(key) is None:
+                r.errors.append(
+                    f"{where}.{key} is missing. A stage without its counts cannot be "
+                    "compared with anyone else's, which is the point of recording it."
+                )
+        n_in, n_out = stage.get("n_in"), stage.get("n_out")
+        ok_counts = isinstance(n_in, int) and isinstance(n_out, int)
+        if not ok_counts:
+            if n_in is not None and not isinstance(n_in, int):
+                r.errors.append(f"{where}.n_in must be an integer")
+            if n_out is not None and not isinstance(n_out, int):
+                r.errors.append(f"{where}.n_out must be an integer")
+        elif n_out > n_in:
+            r.errors.append(
+                f"{where} reports {n_out} surviving out of {n_in}. A filter cannot "
+                "return more designs than it was given."
+            )
+        if ok_counts and previous_out is not None and n_in != previous_out:
+            r.errors.append(
+                f"{where}.n_in is {n_in} but the previous stage reported {previous_out} "
+                "surviving. A ledger whose stages do not chain describes two different "
+                "campaigns, and there is no way to tell from here which one is this file."
+            )
+        previous_out = n_out if ok_counts else None
+
+        threshold = stage.get("threshold")
+        if threshold is not None and parse_threshold(threshold) is None:
+            r.errors.append(
+                f"{where}.threshold {threshold!r} cannot be read. Write one comparison "
+                "against one number, such as '>= 0.6'; it is matched against a closed "
+                "list of comparisons and never evaluated as an expression."
+            )
+        if threshold is not None and not stage.get("column"):
+            r.warnings.append(
+                f"{where} records a threshold but no column, so nobody can tell what the "
+                "threshold was applied to."
+            )
 
 
 def validate(payload: dict, *, path: str = "<memory>") -> ValidationResult:
@@ -97,7 +183,15 @@ def validate(payload: dict, *, path: str = "<memory>") -> ValidationResult:
     for key in REQUIRED_TOP:
         if key not in payload:
             r.errors.append(f"missing required field {key!r}")
-    if payload.get("schema") not in (None, SCHEMA):
+    if payload.get("schema") == SCHEMA_V1:
+        r.errors.append(
+            f"schema is {SCHEMA_V1!r}, which carried no filter ledger. Add "
+            "selection.stages and set the schema to "
+            f"{SCHEMA!r}; see docs/CALIBRATION_REGISTRY.md. The ledger is not "
+            "optional detail: a hit rate without the filtering that produced it "
+            "is the thing this format exists to stop being published."
+        )
+    elif payload.get("schema") not in (None, SCHEMA):
         r.errors.append(f"schema is {payload['schema']!r}, expected {SCHEMA!r}")
 
     sm = payload.get("score_method")
@@ -128,12 +222,14 @@ def validate(payload: dict, *, path: str = "<memory>") -> ValidationResult:
 
     selection = payload.get("selection")
     if isinstance(selection, dict):
+        empty_value = {"pre_filtered_on": "null", "stages": "[]"}
         for key in REQUIRED_SELECTION:
             if key not in selection:
                 r.errors.append(
-                    f"selection.{key} is required as a key. Use null to mean 'nothing was "
-                    "filtered'; an absent key means 'not recorded', which cannot be merged "
-                    "because a screened and an unscreened pool calibrate differently."
+                    f"selection.{key} is required as a key. Use {empty_value[key]} to mean "
+                    "'nothing was filtered'; an absent key means 'not recorded', which "
+                    "cannot be merged because a screened and an unscreened pool calibrate "
+                    "differently."
                 )
         if selection.get("pre_filtered_on"):
             r.warnings.append(
@@ -141,6 +237,8 @@ def validate(payload: dict, *, path: str = "<memory>") -> ValidationResult:
                 "recorded, but the resulting curve does not transfer to an unscreened "
                 "pipeline."
             )
+        if "stages" in selection:
+            _check_stages(r, selection["stages"])
     elif "selection" in payload:
         r.errors.append("selection must be an object")
 
@@ -198,6 +296,16 @@ def validate(payload: dict, *, path: str = "<memory>") -> ValidationResult:
         r.errors.append("no design is recorded as bound; a calibration needs both outcomes")
     elif n_bound == r.n_designs:
         r.errors.append("every design is recorded as bound; a calibration needs both outcomes")
+    last_out = _final_survivors(payload)
+    if last_out is not None and last_out != r.n_designs:
+        r.warnings.append(
+            f"the last filter stage reports {last_out} surviving but the file carries "
+            f"{r.n_designs} design(s). That is normal if only the designs with outcomes "
+            "are contributed, and it is recorded rather than treated as an error -- but "
+            "the hit rate anyone computes from this file is conditional on whatever "
+            "selected those designs out of the survivors, so say what that was in "
+            "selection.notes."
+        )
     if r.n_targets == 1:
         r.warnings.append(
             "one target: this contribution adds designs but not independence, which is the "
@@ -205,6 +313,21 @@ def validate(payload: dict, *, path: str = "<memory>") -> ValidationResult:
             "far more."
         )
     return r
+
+
+def _final_survivors(payload: dict) -> int | None:
+    """How many designs the last recorded stage says survived, or None."""
+    selection = payload.get("selection")
+    if not isinstance(selection, dict):
+        return None
+    stages = selection.get("stages")
+    if not isinstance(stages, list) or not stages:
+        return None
+    last = stages[-1]
+    if not isinstance(last, dict):
+        return None
+    n_out = last.get("n_out")
+    return n_out if isinstance(n_out, int) else None
 
 
 def validate_file(path: Path | str) -> ValidationResult:

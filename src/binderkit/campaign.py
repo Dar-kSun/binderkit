@@ -492,33 +492,59 @@ def build_ledger(record: CampaignRecord, df: pd.DataFrame, ordered: np.ndarray |
     )
 
 
-def _apply_threshold(series: pd.Series, threshold: str) -> pd.Series | None:
-    """Evaluate a textual threshold such as `">= 0.6"` against a column.
+def parse_threshold(threshold: str) -> tuple[str, float] | None:
+    """Parse a textual threshold such as `">= 0.6"` into an operator and a value.
 
-    Deliberately understands only the six comparisons and a bare number; a
-    record is not a place to execute arbitrary expressions, and a threshold
-    this cannot parse is reported as unparsed rather than guessed at.
+    Deliberately understands only the six comparisons and a bare number, which
+    is read as `>=`. A record is not a place to execute arbitrary expressions,
+    so nothing here evaluates the string: it is matched against a closed list
+    and a threshold that does not match is returned as `None` for the caller to
+    report as unparsed rather than guessed at.
+
+    `binderkit.registry` uses this to check a contributed filter record without
+    needing the table it was applied to, so the report and the registry agree
+    on what a threshold is.
+
+    Parameters
+    ----------
+    threshold
+        The recorded threshold, for example `">= 0.6"`, `"< 120"` or `"0.6"`.
+
+    Returns
+    -------
+    tuple of (str, float), or None
+        The operator -- one of `>=`, `<=`, `==`, `!=`, `>`, `<` -- and the
+        number it compares against. `None` when the string is not one of those
+        forms.
     """
-    s = pd.to_numeric(series, errors="coerce")
     text = str(threshold).strip()
     for op in (">=", "<=", "==", "!=", ">", "<"):
         if text.startswith(op):
             try:
-                value = float(text[len(op) :].strip())
+                return op, float(text[len(op) :].strip())
             except ValueError:
                 return None
-            return {
-                ">=": s >= value,
-                "<=": s <= value,
-                ">": s > value,
-                "<": s < value,
-                "==": s == value,
-                "!=": s != value,
-            }[op]
     try:
-        return s >= float(text)
+        return ">=", float(text)
     except ValueError:
         return None
+
+
+def _apply_threshold(series: pd.Series, threshold: str) -> pd.Series | None:
+    """Evaluate a parsed threshold against a column, or None if unparseable."""
+    parsed = parse_threshold(threshold)
+    if parsed is None:
+        return None
+    op, value = parsed
+    s = pd.to_numeric(series, errors="coerce")
+    return {
+        ">=": s >= value,
+        "<=": s <= value,
+        ">": s > value,
+        "<": s < value,
+        "==": s == value,
+        "!=": s != value,
+    }[op]
 
 
 def _null_best_auroc(

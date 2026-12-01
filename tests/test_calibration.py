@@ -603,7 +603,25 @@ def _contribution(**over) -> dict:
         "licence": "CC BY 4.0",
         "score_method": {"name": "ipsae_min", "predictor": "boltz2", "version": "2.1.0"},
         "assay": {"method": "yeast display", "adjudication": "both replicates", "n_vendors": 2},
-        "selection": {"pre_filtered_on": None},
+        "selection": {
+            "pre_filtered_on": None,
+            "stages": [
+                {
+                    "name": "self-consistency",
+                    "column": "rmsd",
+                    "threshold": "< 2.0",
+                    "n_in": 9000,
+                    "n_out": 300,
+                },
+                {
+                    "name": "co-fold confidence",
+                    "column": "ipsae_min",
+                    "threshold": ">= 0.3",
+                    "n_in": 300,
+                    "n_out": 50,
+                },
+            ],
+        },
         "designs": [
             {"target": "A", "score": 0.1 + 0.01 * i, "bound": i % 3 == 0} for i in range(25)
         ]
@@ -629,9 +647,74 @@ def test_an_unrecorded_filter_is_rejected_but_an_explicit_none_is_not():
 
 
 def test_a_declared_filter_passes_with_a_warning_about_transfer():
-    r = registry.validate(_contribution(selection={"pre_filtered_on": "ipsae > 0.5"}))
+    r = registry.validate(_contribution(selection={"pre_filtered_on": "ipsae > 0.5", "stages": []}))
     assert r.ok
     assert any("unscreened" in w for w in r.warnings)
+
+
+def test_a_missing_filter_ledger_is_rejected():
+    """`docs/SPEC_CAMPAIGN_REPORT.md` section 4.5: a contribution carries both.
+
+    An absent `stages` key is "we did not record it", which is the thing the
+    format exists to stop. An empty list is a claim that nothing was filtered,
+    and is accepted with a warning.
+    """
+    bad = registry.validate(_contribution(selection={"pre_filtered_on": None}))
+    assert not bad.ok
+    assert any("selection.stages" in e for e in bad.errors)
+
+    empty = registry.validate(_contribution(selection={"pre_filtered_on": None, "stages": []}))
+    assert empty.ok, empty.render()
+    assert any("empty ledger is read as a claim" in w for w in empty.warnings)
+
+
+def test_a_version_1_contribution_is_rejected_and_told_why():
+    """Never silently upgraded: the field version 1 lacked is the whole point."""
+    r = registry.validate(_contribution(schema=registry.SCHEMA_V1))
+    assert not r.ok
+    assert any("selection.stages" in e and registry.SCHEMA in e for e in r.errors)
+
+
+def test_a_filter_ledger_whose_stages_do_not_chain_is_rejected():
+    payload = _contribution()
+    payload["selection"]["stages"][1]["n_in"] = 280
+    r = registry.validate(payload)
+    assert not r.ok
+    assert any("do not chain" in e for e in r.errors)
+
+
+def test_a_filter_cannot_return_more_than_it_was_given():
+    payload = _contribution()
+    payload["selection"]["stages"][0]["n_out"] = 9001
+    r = registry.validate(payload)
+    assert not r.ok
+    assert any("cannot" in e and "more designs" in e for e in r.errors)
+
+
+def test_a_stage_without_counts_is_rejected():
+    payload = _contribution()
+    payload["selection"]["stages"][0].pop("n_out")
+    r = registry.validate(payload)
+    assert not r.ok
+    assert any("n_out is missing" in e for e in r.errors)
+
+
+def test_an_unreadable_threshold_is_rejected_not_executed():
+    """The registry and the report agree on what a threshold is, and neither runs it."""
+    payload = _contribution()
+    payload["selection"]["stages"][0]["threshold"] = "__import__('os').getcwd()"
+    r = registry.validate(payload)
+    assert not r.ok
+    assert any("cannot be read" in e for e in r.errors)
+
+
+def test_a_ledger_that_ends_above_the_designs_contributed_warns():
+    """Normal when only measured designs are sent, but it conditions the rate."""
+    payload = _contribution()
+    payload["selection"]["stages"][-1]["n_out"] = 120
+    r = registry.validate(payload)
+    assert r.ok, r.render()
+    assert any("conditional on whatever selected" in w for w in r.warnings)
 
 
 def test_a_sequence_is_rejected():
