@@ -61,6 +61,44 @@ OUT_OF_RANGE_FLAG = "out_of_range"
 
 
 # --------------------------------------------------------------------------
+# Small shared statistics
+# --------------------------------------------------------------------------
+
+
+def wilson_interval(k: int, n: int, z: float = 1.96) -> tuple[float, float]:
+    """Wilson score interval for a binomial proportion.
+
+    The repository's one implementation; `studies.retrospective.stats` imports
+    it. Used instead of the normal approximation because a campaign that
+    ordered twenty wells and saw three bind is exactly the regime where the
+    normal interval collapses or runs past zero and one.
+
+    Parameters
+    ----------
+    k
+        Successes.
+    n
+        Trials.
+    z
+        Normal quantile; 1.96 for 95%.
+
+    Returns
+    -------
+    tuple of float
+        Lower and upper bound, clipped to [0, 1]. ``(nan, nan)`` when ``n`` is
+        zero, because no interval exists and returning ``(0, 1)`` would imply
+        one was computed.
+    """
+    if n <= 0:
+        return float("nan"), float("nan")
+    p = k / n
+    denom = 1 + z**2 / n
+    centre = (p + z**2 / (2 * n)) / denom
+    half = z * float(np.sqrt(p * (1 - p) / n + z**2 / (4 * n**2))) / denom
+    return float(max(0.0, centre - half)), float(min(1.0, centre + half))
+
+
+# --------------------------------------------------------------------------
 # The estimator
 # --------------------------------------------------------------------------
 
@@ -511,7 +549,7 @@ def caveats(
             "NO BASE RATE SUPPLIED. Probabilities are at the campaign average of "
             f"{model.base_rate:.3f}. Measured per-target rates ran from "
             f"{100 * rates[0]:.0f}% to {100 * rates[-1]:.0f}%, and that unknown dominates "
-            "every interval below. Pass --base-rate if you have campaign history."
+            "every interval here. Pass --base-rate if you have campaign history."
         )
 
     # 3.4 -- range.

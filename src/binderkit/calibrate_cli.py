@@ -1,13 +1,15 @@
-"""`binderkit calibrate` and `binderkit select` (`docs/SPEC_CALIBRATION_LAYER.md`).
+"""`binderkit report`, `calibrate` and `select` (`docs/SPEC_CAMPAIGN_REPORT.md`).
 
-Kept out of `cli.py` because the calibration layer is the first thing in this
-repository someone else will *act on*, and its argument handling, its refusals
-and its caveat printing are worth reading in one place.
+Kept out of `cli.py` because these are the only commands in this repository
+whose output someone else will *act on*, and their argument handling, their
+refusals and their caveat printing are worth reading in one place.
 
-The two commands share everything except what they do at the end: read a CSV,
-find the score column, match it to a fitted curve, recalibrate, and print the
-caveats that apply. `calibrate` then writes a per-design table; `select` spends
-a budget and states what it expects back.
+All three share a front half: read a CSV, find the score column, match it to a
+fitted curve, recalibrate, and print the caveats that apply. They differ at the
+end. `calibrate` writes a per-design table. `select` spends a well budget,
+states what it expects back, and writes an order sheet with a paragraph that
+can be pasted into a request. `report` is the lead feature: it judges a whole
+campaign and writes one self-contained HTML page a person can forward.
 """
 
 from __future__ import annotations
@@ -15,12 +17,14 @@ from __future__ import annotations
 import argparse
 import logging
 import sys
+import textwrap
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
 
 from binderkit import calibration as cal
+from binderkit import campaign as camp
 from binderkit import selection as sel
 
 log = logging.getLogger("binderkit.calibrate")
@@ -351,10 +355,30 @@ def run_select(args: argparse.Namespace) -> int:
     if ratio_note:
         print(f"  {ratio_note}")
 
+    justification = _justification(
+        model=model,
+        n_in=len(df),
+        chosen=chosen,
+        exp=exp,
+        floor=floor,
+        overlap=overlap,
+        k=args.n_wells,
+        target=args.target,
+        base_rate=base_rate,
+    )
+    print()
+    print("THE PARAGRAPH TO PASTE INTO THE REQUEST")
+    print()
+    for line in textwrap.wrap(justification, width=86):
+        print(f"  {line}")
+
     if args.output:
-        Path(args.output).parent.mkdir(parents=True, exist_ok=True)
-        picked.to_csv(args.output, index=False)
-        print(f"  wrote {args.output}")
+        out_path = Path(args.output)
+        out_path.parent.mkdir(parents=True, exist_ok=True)
+        _write_order_sheet(picked, out_path, justification)
+        print()
+        print(f"  wrote {out_path}")
+        print(f"  wrote {out_path.with_suffix('.txt')}  (the paragraph above)")
 
     lines = cal.caveats(
         model,
@@ -373,6 +397,130 @@ def run_select(args: argparse.Namespace) -> int:
         "studies/calibration/REPORT.md section 4 for the measured coverage."
     )
     print(cal.format_caveats(lines))
+    return 0
+
+
+def _justification(
+    *,
+    model: cal.CalibrationModel,
+    n_in: int,
+    chosen: sel.Selection,
+    exp: sel.Expectation,
+    floor: float,
+    overlap: int,
+    k: int,
+    target: str | None,
+    base_rate: float | None,
+) -> str:
+    """One paragraph the user can paste into a budget request.
+
+    `docs/SPEC_CAMPAIGN_REPORT.md` section 4.3 asks for this, and it is the
+    part most likely to be quoted out of context, so it carries its own
+    conditions inside the sentence rather than relying on the caveat block
+    surviving a copy and paste. Written to be defensible to whoever holds the
+    budget, which means naming the floor and the interval, not only the point
+    estimate.
+    """
+    where = f" against {target}" if target else ""
+    basis = (
+        f"a base rate of {base_rate:.1%} supplied for this target"
+        if base_rate is not None
+        else f"the campaign-average base rate of {model.base_rate:.1%}, as no "
+        "target-specific rate was supplied"
+    )
+    same = (
+        "the same designs top-K by raw score would have chosen"
+        if overlap == len(chosen.indices)
+        else f"{overlap} of which top-K by raw score would also have chosen"
+    )
+    return (
+        f"We are ordering {len(chosen.indices)} of {n_in} designs{where}, selected under the "
+        f"`{chosen.policy}` rule — {same}. Using a score-to-probability mapping measured on "
+        f"{model.n_designs} published de novo designs against {model.n_targets} targets with "
+        f"adjudicated wet-lab outcomes, and {basis}, we expect {exp.point:.1f} true binders "
+        f"from these {k} wells, with a 95% interval of {exp.lo:.0f} to {exp.hi:.0f}. "
+        f"Choosing {k} designs at random from the same pool would be expected to return "
+        f"{floor:.1f}. The interval is wide because the dominant unknown is this target's own "
+        f"base rate, which the mapping cannot know; it was validated by replaying real "
+        f"outcomes on targets the mapping had never seen. The underlying labels are "
+        f"adjudicated across two assays that agree {model.label_ceiling:.0%} of the time, "
+        f"which bounds how accurate any of this can be, and the designs the mapping was "
+        f"fitted on were themselves pre-screened, so these probabilities would read too high "
+        f"on an unscreened pool."
+    )
+
+
+def _write_order_sheet(picked: pd.DataFrame, path: Path, justification: str) -> None:
+    """Write the order sheet, and the justification beside it.
+
+    The CSV is shaped for a synthesis order: the identifier first, then the
+    evidence, then the flag. It deliberately does **not** carry the interval
+    columns, because a synthesis order is a list of things to make and a
+    per-row interval invites someone to re-rank by it.
+    """
+    cols = [c for c in ("order", "design_id", "raw_score", "p_bind", "out_of_range") if c in picked]
+    picked[cols].to_csv(path, index=False)
+    path.with_suffix(".txt").write_text(
+        "\n".join(textwrap.wrap(justification, width=86)) + "\n", encoding="utf-8"
+    )
+
+
+# --------------------------------------------------------------------------
+# report
+# --------------------------------------------------------------------------
+
+
+def run_report(args: argparse.Namespace) -> int:
+    """Judge a campaign and write one self-contained HTML page."""
+    from binderkit.report_html import render
+
+    model = cal.load_model(args.model)
+    df = read_designs(Path(args.input))
+
+    record = (
+        camp.CampaignRecord.from_file(Path(args.record))
+        if args.record
+        else camp.CampaignRecord(campaign_id=Path(args.input).stem)
+    )
+    # Command-line values win over the record, so a user can run the report
+    # against a record they have not finished editing.
+    if args.campaign_id:
+        record.campaign_id = args.campaign_id
+    if args.target:
+        record.target = args.target
+    if args.ordered_col:
+        record.ordered_col = args.ordered_col
+    if args.outcome_col:
+        record.outcome_col = args.outcome_col
+    if args.base_rate is not None:
+        if not 0.0 < args.base_rate < 1.0:
+            raise UsageError(f"--base-rate must be in (0, 1), got {args.base_rate}")
+        record.base_rate = args.base_rate
+
+    score_col = resolve_score_column(df, args.score_col or record.score_col)
+    kind = resolve_kind(model, score_col, args.score_kind or record.score_kind)
+
+    report = camp.analyse(df, record, model, score_col=score_col, score_kind=kind)
+
+    scores = pd.to_numeric(df[score_col], errors="coerce").to_numpy(dtype=float)
+    ordered = camp.read_flag_column(df, record.ordered_col)
+    out = Path(args.output or f"{record.campaign_id}_report.html")
+    render(report, scores, ordered, model, out)
+
+    print()
+    print(f"binderkit report -- {record.campaign_id}")
+    print(f"  {len(df)} design(s), score column {score_col!r}, reference model {model.version}")
+    print()
+    for title, section in report.sections:
+        print(f"  {section.verdict.upper():<12} {title}")
+    print()
+    print(f"  OVERALL: {report.verdict.upper()}")
+    print(f"  wrote {out}")
+    print()
+    print(
+        "  The page is self-contained: no scripts, no external assets, no network. It can "
+        "be attached to an email."
+    )
     return 0
 
 
@@ -447,6 +595,36 @@ def add_parsers(sub: argparse._SubParsersAction) -> None:
     _add_shared(s)
     s.set_defaults(func=run_select)
 
+    r = sub.add_parser(
+        "report",
+        help="judge a filtered campaign and write one self-contained HTML page",
+        description=(
+            "Runs after filtering and before ordering. Produces the filter ledger, the "
+            "selection fingerprint, a comparison against 1,320 designs with wet-lab "
+            "outcomes, and the conditional hit rate if outcomes are known, each ending in "
+            "pass, caution or stop."
+        ),
+    )
+    r.add_argument("input", help="the campaign's design table, as CSV")
+    r.add_argument(
+        "--record",
+        default=None,
+        help="JSON or YAML record of the filters applied; a partial record is fine",
+    )
+    r.add_argument("--campaign-id", default=None, help="name for the report")
+    r.add_argument(
+        "--ordered-col",
+        default=None,
+        help="boolean column marking the designs that were ordered",
+    )
+    r.add_argument(
+        "--outcome-col",
+        default=None,
+        help="column holding the measured binding outcome, if the assay has returned",
+    )
+    _add_shared(r)
+    r.set_defaults(func=run_report)
+
 
 def dispatch(args: argparse.Namespace) -> int:
     """Run the chosen command, turning a `UsageError` into a clean exit."""
@@ -455,6 +633,6 @@ def dispatch(args: argparse.Namespace) -> int:
     except UsageError as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 2
-    except (FileNotFoundError, KeyError, ValueError) as exc:
+    except (FileNotFoundError, KeyError, ValueError, OSError) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 2

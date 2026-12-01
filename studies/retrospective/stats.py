@@ -569,17 +569,15 @@ class CalibrationBin:
 def _wilson(k: int, n: int, z: float = 1.96) -> tuple[float, float]:
     """Wilson score interval for a binomial proportion.
 
-    Used instead of the normal approximation because the extreme bins have few
-    designs and an observed rate of 0 or 1, where the normal interval collapses
-    to zero width and lies.
+    Delegates to `binderkit.calibration.wilson_interval` so there is one
+    implementation: the campaign report needs the same interval and a second
+    copy would be free to drift. Used instead of the normal approximation
+    because the extreme bins have few designs and an observed rate of 0 or 1,
+    where the normal interval collapses to zero width and lies.
     """
-    if n == 0:
-        return float("nan"), float("nan")
-    p = k / n
-    denom = 1 + z**2 / n
-    centre = (p + z**2 / (2 * n)) / denom
-    half = z * np.sqrt(p * (1 - p) / n + z**2 / (4 * n**2)) / denom
-    return float(max(0.0, centre - half)), float(min(1.0, centre + half))
+    from binderkit.calibration import wilson_interval
+
+    return wilson_interval(k, n, z)
 
 
 def calibration_bins(

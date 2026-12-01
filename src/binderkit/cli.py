@@ -5,6 +5,7 @@ binderkit run --challenge 01-egfr [--tier auto|A|B|C] [--resume] [--force]
 binderkit package --challenge 01-egfr
 binderkit validate <submission.csv>
 binderkit study retrospective|geometry|replication|calibration
+binderkit report designs.csv --record filters.yaml
 binderkit calibrate designs.csv [--plot FIG.png]
 binderkit select designs.csv --n-wells 20
 """
@@ -295,7 +296,7 @@ def build_parser() -> argparse.ArgumentParser:
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     _setup_logging(args.verbose)
-    if args.cmd in ("calibrate", "select"):
+    if args.cmd in ("calibrate", "select", "report"):
         return calibrate_cli.dispatch(args)
     return int(args.func(args))
 
