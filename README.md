@@ -1,5 +1,10 @@
 # binderkit
 
+[![ci](https://github.com/Dar-kSun/binderkit/actions/workflows/ci.yml/badge.svg)](https://github.com/Dar-kSun/binderkit/actions/workflows/ci.yml)
+[![python](https://img.shields.io/badge/python-3.10%2B-blue)](pyproject.toml)
+[![licence](https://img.shields.io/badge/licence-MIT-green)](LICENSE)
+[![tests](https://img.shields.io/badge/tests-240%20offline%2C%20no%20GPU-lightgrey)](tests/)
+
 **`binderkit report` runs after filtering and before ordering.** Give it your
 campaign's design table and a record of how you filtered, and it writes one
 self-contained HTML page you can attach to an email: the filter ledger, the
@@ -10,8 +15,23 @@ verdict per section.
 Around it: a de novo protein binder design pipeline for the Anthropic x Adaptyv
 2026 competition, and a retrospective study of whether the in-silico metrics
 everyone ranks designs on actually predict experimental binding. **The study is
-the evidence under the report**, and the pipeline currently runs at Tier C,
-which means it cannot generate a real design on this hardware.
+the evidence under the report.**
+
+> [!IMPORTANT]
+> The design pipeline runs at **Tier C**, which means its backbone, sequence
+> and folding stages are mocked and it **cannot produce a submittable design**
+> on this hardware. The report, the calibration layer and both studies are
+> real and run offline on any laptop.
+> [`docs/LIMITATIONS.md`](docs/LIMITATIONS.md) is the complete list, not a
+> summary.
+
+**Contents** · [The campaign report](#the-campaign-report) ·
+[Headline results](#headline-results) ·
+[The calibration layer](#the-calibration-layer--the-studies-as-something-you-can-run) ·
+[Honest status](#honest-status) · [Install](#install) · [Run](#run) ·
+[How it works](#how-it-works) ·
+[Competition context](#competition-context) ·
+[Documentation](#documentation)
 
 ---
 
@@ -186,19 +206,24 @@ A plain-language version for non-specialists is in
 - **Track 3 has no guaranteed testing slot.** Tracks 2 and 3 share one 384-well
   plate per problem, selected by a workflow the organisers have not published.
 - **This repo cannot currently produce a submittable design.** At Tier C, the
-  backbone, sequence and folding stages are mocked. See
-  [`docs/LIMITATIONS.md`](docs/LIMITATIONS.md), which is a complete list, not a
-  summary.
+  backbone, sequence and folding stages are mocked, as noted at the top.
+- **Nothing here has been run on an external campaign.** The report has been
+  exercised on synthetic campaigns and on the published release only, so the
+  failure modes that need somebody else's column names are unmeasured.
 
 ## Install
 
 ```bash
+git clone https://github.com/Dar-kSun/binderkit && cd binderkit
 python -m venv .venv
-.venv/Scripts/python -m pip install -e ".[dev]"     # Windows
+.venv/Scripts/python -m pip install -e ".[dev]"          # Windows
 # source .venv/bin/activate && pip install -e ".[dev]"   # POSIX
+pre-commit install          # ruff, whitespace, large-file and banned-term hooks
 ```
 
-Python >= 3.10. No GPU required for anything in this repo as it stands.
+Python >= 3.10, tested on 3.11 and 3.13 in CI. No GPU required for anything in
+this repo as it stands, and nothing in it needs the network except the three
+`study` commands, which download the published release.
 
 ## Run
 
@@ -317,18 +342,6 @@ consequences.
 | [`docs/SPEC_CALIBRATION_LAYER.md`](docs/SPEC_CALIBRATION_LAYER.md) | the earlier brief, which the report's engine was built against |
 | [`docs/LESSONS.md`](docs/LESSONS.md) | what went wrong, and what the fix was |
 | [`portfolio/`](portfolio/) | a single-page summary for a general reader, with its numbers asserted against the studies |
-
-## Install
-
-```bash
-pip install -e ".[dev]"
-pre-commit install          # ruff, whitespace, large-file and banned-term hooks
-pytest -q -m "not slow"     # offline, no GPU, under a minute
-```
-
-## Repository
-
-<https://github.com/Dar-kSun/binderkit>
 
 ## Licence
 
