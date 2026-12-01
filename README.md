@@ -1,13 +1,59 @@
 # binderkit
 
-A de novo protein binder design pipeline for the Anthropic x Adaptyv 2026
-competition, and a retrospective study of whether the in-silico metrics
-everyone ranks designs on actually predict experimental binding.
+**`binderkit report` runs after filtering and before ordering.** Give it your
+campaign's design table and a record of how you filtered, and it writes one
+self-contained HTML page you can attach to an email: the filter ledger, the
+conditional hit rate, where the campaign sits against 1,320 published designs,
+what the ordering looks like it was selected on, and a pass / caution / stop
+verdict per section.
 
-**The study is the part worth reading.** The pipeline currently runs at Tier C,
+Around it: a de novo protein binder design pipeline for the Anthropic x Adaptyv
+2026 competition, and a retrospective study of whether the in-silico metrics
+everyone ranks designs on actually predict experimental binding. **The study is
+the evidence under the report**, and the pipeline currently runs at Tier C,
 which means it cannot generate a real design on this hardware.
 
 ---
+
+## The campaign report
+
+```bash
+binderkit report designs.csv --record filters.json -o campaign.html
+```
+
+One page, five sections, a verdict on each, and the worst of them as the
+overall verdict. No scripts, no images, no links, no network — the file is
+openable from a mail attachment on a machine that has never seen this repo.
+
+| Section | What it answers | Needs outcomes? |
+|---|---|---|
+| Filter ledger | What was filtered, by what, how many survived each stage | no |
+| Selection fingerprint | What the ordering is consistent with | no |
+| Against the reference | How this campaign's scores sit against the 1,320-design pool | no |
+| Conditional hit rate | Hits among the designs ordered, with the condition attached | yes |
+| Calibration here | Predicted against realised, on this campaign | yes |
+
+Run it before the plate comes back and the last two read UNAVAILABLE rather
+than guessing. The ledger is the artefact the field has actually asked for: a
+2026 review of the area concludes that the next step is "tougher accounting"
+with clearer disclosure of filtering, and a CRO's advice to buyers is to ask
+whether filters were applied at all. A hit rate without its filter record is
+not comparable to anyone else's.
+
+**The selection fingerprint** is the part to understand before quoting it. It
+screens every numeric column in the table for how well a threshold on it
+reproduces the ordered subset, then conditions the runners-up on the leader, so
+a column that merely correlates with the real rule is not also reported as an
+explanation. Because it reports the best of N columns it would otherwise fall
+for the winner's curse, so the bar it has to clear is not a constant but a
+permutation null — 500 permutations of the ordering, at the 99th percentile.
+
+It is an **inference about the table, not a disclosure about anyone**. Every
+sentence it emits describes what the ordering is consistent with; none of them
+says what a person did or meant to do. An ordering can look exactly like a
+threshold on a column nobody ever looked at, because that column correlates
+with one they did, and it cannot see a selection made on information absent
+from the table at all. The report says so in the section itself.
 
 ## Headline results
 
@@ -168,9 +214,11 @@ binderkit study calibration                  # refit the calibration layer and r
 binderkit calibrate designs.csv              # scores -> measured probabilities of binding
 binderkit calibrate --plot reliability.png   # the reliability diagram, no input needed
 binderkit select designs.csv --n-wells 20    # which 20 to order, and what to expect back
+binderkit select designs.csv --n-wells 20 -o order.csv   # + the order sheet and its paragraph
+binderkit report designs.csv --record filters.json -o campaign.html
 ```
 
-`calibrate` and `select` need no network: the fitted curve ships in the package
+`calibrate`, `select` and `report` need no network: the fitted curve ships in the package
 as `src/binderkit/data/calibration_ipsae_v1.json`. Only `study calibration`,
 which refits it, downloads the release.
 
@@ -179,7 +227,7 @@ stages. Every stage writes `work/<run_id>/<stage>.parquet` and is skipped if its
 output exists, unless `--force`.
 
 ```bash
-pytest -q -m "not slow"      # 198 tests, offline, no GPU, ~14s
+pytest -q -m "not slow"      # 240 tests, offline, no GPU, ~20s
 ruff check . && ruff format --check .
 ```
 
@@ -208,6 +256,11 @@ calibration.py  the measured score -> probability map, loaded from a fitted
 selection.py  the well-budget policies, each named and switchable, with the
               expected-binders arithmetic and its replay-validated interval
 registry.py   reads and checks a contributed campaign (format-only; no service)
+campaign.py   the report's analysis: filter ledger, selection fingerprint with
+              its permutation null, conditional hit rate, reference comparison,
+              per-section verdicts; declares the thresholds it parses and never
+              executes them
+report_html.py  renders that into one self-contained page, CSS and SVG inline
 ```
 
 ### Two things it gets right that are easy to get wrong
@@ -260,7 +313,8 @@ consequences.
 | [`studies/retrospective/CHANGES.md`](studies/retrospective/CHANGES.md) | conclusions withdrawn, and why |
 | [`studies/retrospective/CHANGEstats.md`](studies/retrospective/CHANGEstats.md) | later corrections, including one that reversed a published sentence |
 | [`docs/SPEC.md`](docs/SPEC.md) | the numbered requirements the code and tests cite |
-| [`docs/SPEC_CALIBRATION_LAYER.md`](docs/SPEC_CALIBRATION_LAYER.md) | the brief the calibration layer was built against |
+| [`docs/SPEC_CAMPAIGN_REPORT.md`](docs/SPEC_CAMPAIGN_REPORT.md) | the brief the report was built against; supersedes the one below |
+| [`docs/SPEC_CALIBRATION_LAYER.md`](docs/SPEC_CALIBRATION_LAYER.md) | the earlier brief, which the report's engine was built against |
 | [`docs/LESSONS.md`](docs/LESSONS.md) | what went wrong, and what the fix was |
 | [`portfolio/`](portfolio/) | a single-page summary for a general reader, with its numbers asserted against the studies |
 

@@ -430,7 +430,11 @@ binderkit study calibration            # the calibration layer, docs/SPEC_CALIBR
 binderkit benchmark                    # measure before requesting compute
 
 binderkit calibrate designs.csv [--plot FIG.png]   # scores -> measured probabilities
-binderkit select designs.csv --n-wells 20          # spend a budget, state the expectation
+binderkit select designs.csv --n-wells 20 [-o order.csv]   # spend a budget, state the
+                                                   # expectation, write the order sheet
+binderkit report designs.csv --record filters.json -o campaign.html
+                                                   # the campaign page, one self-contained
+                                                   # file, a verdict per section
 ```
 
 ---

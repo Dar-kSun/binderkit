@@ -249,3 +249,69 @@ Appended each session. Things worth not relearning.
   calibrate` loads a committed JSON and needs no network, no GPU and no study
   code; `binderkit study calibration` refits it from the release. The same
   split keeps `src/` from importing `studies/`.
+
+## Session 6 — the campaign report
+
+### Statistical
+
+- **Any "best of N" statistic needs a null that is also a best of N.** The
+  selection fingerprint screens every numeric column for how well a threshold
+  on it reproduces the ordering, then reports the winner. A fixed bar of 0.60
+  AUROC called a *random* ordering "partly explained by `ipsae_mean`" because
+  the best of four columns reached 0.613 by chance. The bar is now the 99th
+  percentile of the best-of-N AUROC over 500 permutations of the ordering, with
+  the whole screen re-run inside each permutation. The constant was not too low
+  — it was the wrong kind of object.
+- **Permute once per replicate, not once per column.** Sharing one permutation
+  across the columns inside a replicate keeps their correlation, and correlated
+  candidates inflate a maximum less than independent ones do. Permuting each
+  column separately would have assumed independence and set the bar too high,
+  which is the opposite error and just as wrong.
+- **Choose a threshold from the cost of each error, and write down which costs
+  what.** The percentile went to 99 from 95 not because 95 "felt loose" but
+  because the two errors are not symmetric: missing a weak signal costs a
+  sentence saying the ordering is unexplained by the table, which is the
+  truthful fallback anyway, while a false alarm puts doubt into a report about
+  a campaign where nothing of the kind happened, and the reader cannot check.
+  The asymmetry is in a comment next to the constant, so the next person can
+  disagree with the reasoning rather than guessing at it.
+- **Conditioning changes the answer, so do it before reporting.** On the
+  scratch campaign a column correlated with the real rule reached AUROC 0.873
+  and would have been reported as a second explanation. Residualised on the
+  leader it falls to 0.329. Reporting both raw maxima would have been two
+  findings where there is one.
+- **A Wilson interval does not cover the thing that matters most here.** The
+  conditional hit rate's interval covers the binomial sampling error of the
+  designs ordered — not the choice of what to order, not the target's base
+  rate, not the label ceiling. The condition is part of the number, so it is
+  written into the sentence rather than placed near it.
+
+### Engineering
+
+- **Test a false-alarm rate, not one draw.** The first test of the fingerprint
+  checked a single random ordering with one seed and passed while the method
+  was wrong. Replacing it with twenty seeds and an assertion on how many were
+  attributed to a column is what made the winner's curse visible, and it is the
+  test that will catch the next regression in the null.
+- **Parse a recorded threshold; never evaluate it.** A filter record is a file
+  someone else wrote. `parse_threshold` matches a closed list of six
+  comparisons and a bare number, and returns `None` for anything else so the
+  caller reports it as unparsed. `binderkit.registry` imports the same function,
+  so the report and the contribution format cannot drift on what a threshold is.
+- **An unmeasured outcome is NaN, never zero.** A design with no recorded
+  result is not a failure. Carrying it as `0` would quietly deflate every hit
+  rate in the report, and the bug would look like a disappointing campaign
+  rather than a bug.
+- **A verdict roll-up should take the worst, not the mean.** Averaging five
+  section verdicts would let four passes bury one stop. `worst()` is three
+  lines and is the reason a missing filter record stops the whole page rather
+  than costing it a fifth of a grade.
+- **"Self-contained" is a property worth asserting in a test.** The page's
+  value is that it survives being attached to an email, so a test counts
+  scripts, images, links and external `src`/`href` attributes and requires zero
+  of each. It is easier to add an asset by accident than to notice one later.
+- **Normalise line endings before committing, or the diff hides the change.**
+  Writing a file from Python on Windows turned a 40-line change to
+  `calibration.py` into a 1,156-line diff. The repo is already mixed, so the
+  rule for now is to match whatever the committed version of the file uses and
+  not to fix the mix in a commit about something else.

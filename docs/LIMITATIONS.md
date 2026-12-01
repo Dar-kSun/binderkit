@@ -207,6 +207,59 @@ printed in their own output. Full numbers in
   validates one. Nothing uploads anything, and no campaign has been
   contributed.
 
+## 7d. The campaign report, and the selection fingerprint
+
+`binderkit report` is the thing somebody will forward to a colleague, so its
+limits are in the page itself as well as here.
+
+- **The selection fingerprint is an inference about a table, not a disclosure
+  about a person.** It measures how well a threshold on each numeric column
+  reproduces the ordered subset. An ordering can look exactly like a threshold
+  on a column nobody ever looked at, because that column correlates with one
+  they did; conditioning the runners-up on the leader reduces that but does not
+  remove it. Nothing in the section describes anyone's conduct, and nothing in
+  it should be read as evidence of any.
+- **It cannot see a selection made on anything absent from the table.** A pick
+  made by eye, by a structural look, by availability at the synthesis vendor,
+  or on a score column that was not exported, is invisible to it. The verdict
+  in that case is that the ordering is unexplained by the table, which is not
+  the same as unexplained.
+- **The bar it has to clear is a measured null, and nulls have error too.** The
+  bar is the 99th percentile of the best-of-N AUROC over 500 permutations of
+  the ordering, with one shared permutation per replicate so the columns'
+  correlation survives. It is estimated from 500 draws, so the percentile
+  itself carries sampling error of a few thousandths, and a different seed
+  moves a borderline column across it. The threshold sits at the 99th rather
+  than the 95th percentile because the two errors are not symmetric: missing a
+  weak signal costs a sentence saying the ordering is unexplained, which is the
+  truthful fallback, while a false alarm puts doubt into a report about a
+  campaign where nothing of the kind happened. Measured over twenty random
+  orderings of a synthetic campaign, at most two were attributed to a column
+  and none reached a stop.
+- **The filter ledger is only as good as the record handed to it.** The report
+  checks the record for internal consistency — that each stage's output is the
+  next stage's input, and that the final count matches the table — and stops on
+  a campaign with no record at all. It cannot detect a stage that was applied
+  and not written down. A threshold string in a record is parsed against a
+  closed list of comparisons and never evaluated as code.
+- **The conditional hit rate is conditional on the filtering, and the Wilson
+  interval does not widen for that.** The interval covers the binomial sampling
+  error of the designs ordered. It does not cover the choice of what to order,
+  the base rate of the target, or the label ceiling. The phrase stating the
+  condition is part of the number, not decoration around it.
+- **It needs at least 10 measured outcomes to state a rate**, and marks the
+  section unavailable below that rather than reporting a proportion of three.
+  Designs with no recorded outcome are carried as unmeasured throughout and are
+  never counted as failures.
+- **The campaign-level calibration check is a check, not a refit.** It compares
+  the shipped curve's predictions against what this campaign realised. With one
+  campaign's worth of designs it can show a gross mismatch; it cannot
+  distinguish a mild one from noise, and it never updates the curve.
+- **Nothing has been run through it but synthetic campaigns and the published
+  release.** No external campaign has been reported on, so the failure modes
+  that only appear on somebody else's column names and somebody else's filter
+  record are unmeasured.
+
 ## 8. Environment and process
 
 - **Nothing here ran in a sandbox.** Development was on native Windows with no
