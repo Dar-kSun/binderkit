@@ -260,6 +260,56 @@ limits are in the page itself as well as here.
   that only appear on somebody else's column names and somebody else's filter
   record are unmeasured.
 
+## 7e. The guided page: reading someone else's table, and guessing their filters
+
+`binderkit app` and `binderkit prepare` exist so that a user does not have to
+learn this repository's column names or write a filter record from memory. Both
+conveniences are inferences, and both can be wrong.
+
+- **The column crosswalk matches names and values, and can still be wrong about
+  both.** A column is mapped on its header, checked against what its values look
+  like, and the match is only as strong as its weaker half
+  (`binderkit/schema.py`). It is shown to the user with the evidence for it, and
+  a mapping below `strong` is never acted on unattended. What it cannot catch is
+  a column that is named and shaped correctly and means something else — `score`
+  holding a docking score in [0, 1], for instance. The mapping is printed in the
+  report for exactly this reason: a reader who was there can see it is wrong.
+- **It maps names, never scales.** The fitted curves are ipSAE-family only. A
+  column recognised as ipTM, pTM, pLDDT, PAE, RMSD or interface energy is named
+  and then refused for calibration rather than pushed through the ipSAE curve,
+  and the ledger, fingerprint and hit rate — which need no curve — still run. An
+  unrecognised numeric column is not calibrated at all unless the user names its
+  curve with `--score-kind`.
+- **The suggested thresholds are evidence about a distribution, never a finding
+  about a campaign.** A stage enters the ledger only when a person confirms it,
+  and the report marks it as declared by them. What the suggestion rests on is
+  that the values of a column stop just above a round number — at a step at
+  least sixteen times coarser than the spacing of the data near it — and that
+  the edge holds at least half as much data as the band beside it.
+- **Measured, on synthetic campaigns: it finds about 95% of real cuts, and
+  offers a false one on about 4% of column edges in tables where nothing was
+  filtered** (`tests/test_easy_start.py`). Both numbers come from distributions
+  this repo chose, so treat them as the right order of magnitude rather than as
+  rates for your data. The 0.5 edge ratio was chosen against them: at 0.9 the
+  false rate halves and one real cut in five is missed, and a missed cut leaves
+  the user with the blank form the feature exists to replace.
+- **Three kinds of cut it cannot see at all.** A cut in a thin tail, which
+  removes little and leaves the density still falling (a `<= 1500` on a gamma
+  whose mean is 900 goes unnoticed). A cut on a coarse integer column, where
+  landing on a round number is not surprising — `n_contacts >= 15` is
+  indistinguishable from a natural lower bound. And a cut on a column that is
+  not in the file, which has no distribution to leave a mark in. **The absence
+  of a suggestion is not evidence that nothing was filtered**, and the page says
+  so where the suggestions would be.
+- **The page is a user interface, not a service.** It binds to the loopback
+  interface, checks the `Host` header so that a page on another site cannot
+  drive it through the browser, caps the upload, and serves back only the files
+  that run wrote, by name. It has no authentication, because it is one person's
+  program on one person's machine; do not put it on a network interface.
+- **The uploaded table is held in memory for the life of the command** and is
+  not written anywhere except the report and the CSVs beside it, in the output
+  directory the user named.
+
 ## 8. Environment and process
 
 - **Nothing here ran in a sandbox.** Development was on native Windows with no

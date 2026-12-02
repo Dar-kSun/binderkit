@@ -3,14 +3,15 @@
 [![ci](https://github.com/Dar-kSun/binderkit/actions/workflows/ci.yml/badge.svg)](https://github.com/Dar-kSun/binderkit/actions/workflows/ci.yml)
 [![python](https://img.shields.io/badge/python-3.10%2B-blue)](pyproject.toml)
 [![licence](https://img.shields.io/badge/licence-MIT-green)](LICENSE)
-[![tests](https://img.shields.io/badge/tests-240%20offline%2C%20no%20GPU-lightgrey)](tests/)
+[![tests](https://img.shields.io/badge/tests-305%20offline%2C%20no%20GPU-lightgrey)](tests/)
 
 **`binderkit report` runs after filtering and before ordering.** Give it your
 campaign's design table and a record of how you filtered, and it writes one
 self-contained HTML page you can attach to an email: the filter ledger, the
 conditional hit rate, where the campaign sits against 1,320 published designs,
 what the ordering looks like it was selected on, and a pass / caution / stop
-verdict per section.
+verdict per section. **`binderkit app` is that in a browser**, in four steps,
+with any column names and no record to write by hand.
 
 Around it: a de novo protein binder design pipeline for the Anthropic x Adaptyv
 2026 competition, and a retrospective study of whether the in-silico metrics
@@ -25,7 +26,7 @@ the evidence under the report.**
 > [`docs/LIMITATIONS.md`](docs/LIMITATIONS.md) is the complete list, not a
 > summary.
 
-**Contents** · [The campaign report](#the-campaign-report) ·
+**Contents** · [Start here](#start-here) · [The campaign report](#the-campaign-report) ·
 [Headline results](#headline-results) ·
 [The calibration layer](#the-calibration-layer--the-studies-as-something-you-can-run) ·
 [Honest status](#honest-status) · [Install](#install) · [Run](#run) ·
@@ -35,10 +36,72 @@ the evidence under the report.**
 
 ---
 
+## Start here
+
+```bash
+binderkit app
+```
+
+One page in your browser, on your own machine. Drop in your design table — CSV,
+TSV, Excel or Parquet, **with whatever column names it already has** — confirm
+what the columns are, tick the filters you applied, choose what you want back.
+Out comes one HTML page with all of it in, which you can forward to anyone.
+
+Nothing leaves the machine: the page, the reference curve and the analysis are
+all local, and there is no network call anywhere in it.
+
+Four steps, and the third is the one that matters:
+
+| Step | What it asks | What it does for you |
+|---|---|---|
+| 1 | your table | guesses the delimiter, tidies the headers, and says what it changed |
+| 2 | what each column is | proposes a mapping with the evidence for it; you correct it |
+| 3 | how you filtered | offers the thresholds your table's own distributions point at; **you tick the ones you applied** |
+| 4 | what you want back | report, order sheet, probabilities, reference curve — all in the one page |
+
+Step 3 is the part no tool can compute, and asking somebody to write a JSON
+record of their own filters from memory is why nobody does it. So the page asks
+a question it can show evidence for — *this column stops dead at 0.55, which is
+a 1-in-16 coincidence* — and a tick is **you** stating it. The report records it
+as declared by you, and records what you declined as considered and not
+confirmed. What the suggestions cannot see is in
+[`docs/LIMITATIONS.md`](docs/LIMITATIONS.md) section 7e, and in the page itself.
+
+The same thing from a terminal, and the plan file passes between the two:
+
+```bash
+binderkit prepare designs.xlsx -o plan.json              # propose; you confirm
+binderkit report designs.xlsx --record plan.json --order-sheet 20 -o report.html
+binderkit report designs.csv -o report.html              # no plan at all, foreign columns
+```
+
+Full walkthrough: [`docs/EASY_START.md`](docs/EASY_START.md).
+
+### Any column names
+
+Your table does not have to look like this repository's. The column mapping is
+a crosswalk onto a controlled vocabulary — canonical fields, a list of
+spellings each, and a normaliser that makes `ipSAE (mean)` and `ipsae_mean` one
+string — in the shape of the mapping step in clinical data work (OMOP CDM ETL,
+CDISC SDTM annotation), with the resolved mapping kept as an artefact so that a
+run reads back.
+
+Every match carries **name evidence and value evidence**, and is only as strong
+as the weaker half: a column called `score` whose values run 0 to 100 is not a
+confidence score in [0, 1], and saying so beats mapping it. `Sent For
+Synthesis` holding `Y`/`N` is the ordered flag; `SPR Result` holding `Not
+Bound` is a measured failure, not a missing value.
+
+It maps names, **never scales**. A column recognised as ipTM, pLDDT, PAE, RMSD
+or interface energy is named and then refused for calibration, because no curve
+was fitted for it here; the ledger, the fingerprint and the hit rate need no
+curve and still run.
+
 ## The campaign report
 
 ```bash
 binderkit report designs.csv --record filters.json -o campaign.html
+binderkit report designs.csv --order-sheet 20 --with-probabilities --with-reliability
 ```
 
 One page, five sections, a verdict on each, and the worst of them as the
@@ -210,6 +273,12 @@ A plain-language version for non-specialists is in
 - **Nothing here has been run on an external campaign.** The report has been
   exercised on synthetic campaigns and on the published release only, so the
   failure modes that need somebody else's column names are unmeasured.
+- **The filter suggestions miss about one real cut in twenty, and offer a false
+  one on about 4% of column edges** in tables where nothing was filtered, both
+  measured on synthetic campaigns. They cannot see a cut in a thin tail, a cut
+  on a coarse integer column, or a cut on a column absent from the file, so
+  **no suggestion is not evidence that nothing was filtered**. Nothing reaches
+  the ledger until a person confirms it.
 
 ## Install
 
@@ -228,6 +297,8 @@ this repo as it stands, and nothing in it needs the network except the three
 ## Run
 
 ```bash
+binderkit app                                # the guided page: table in, report out
+binderkit prepare designs.xlsx -o plan.json  # the same proposal, as a file to edit
 binderkit compute --write                    # probe hardware, write docs/COMPUTE.md, set tier
 binderkit run --challenge 01-egfr            # full pipeline, writes challenges/01-egfr/submission/
 binderkit validate challenges/01-egfr/submission/submission.csv
@@ -252,7 +323,7 @@ stages. Every stage writes `work/<run_id>/<stage>.parquet` and is skipped if its
 output exists, unless `--force`.
 
 ```bash
-pytest -q -m "not slow"      # 240 tests, offline, no GPU, ~20s
+pytest -q -m "not slow"      # 305 tests, offline, no GPU, ~50s
 ruff check . && ruff format --check .
 ```
 
@@ -281,6 +352,13 @@ calibration.py  the measured score -> probability map, loaded from a fitted
 selection.py  the well-budget policies, each named and switchable, with the
               expected-binders arithmetic and its replay-validated interval
 registry.py   reads and checks a contributed campaign (format-only; no service)
+schema.py     the column crosswalk: canonical fields, their spellings, and the
+              value checks that keep a match honest; maps names, never scales
+intake.py     reads a table in whatever shape it arrived in and proposes a plan:
+              the mapping, and the thresholds the distributions point at
+bundle.py     runs the analysis once and assembles everything asked for into one
+              page; shared by `binderkit report` and the guided page
+app.py        `binderkit app`: a loopback server and one page, no network
 campaign.py   the report's analysis: filter ledger, selection fingerprint with
               its permutation null, conditional hit rate, reference comparison,
               per-section verdicts; declares the thresholds it parses and never
@@ -329,6 +407,7 @@ consequences.
 | [`studies/retrospective/REPORT.md`](studies/retrospective/REPORT.md) | the study: numbers, figures, per-target breakdown, calibration |
 | [`studies/calibration/REPORT.md`](studies/calibration/REPORT.md) | the calibration layer: held-out error, the budget-policy replay, what the brief got wrong |
 | [`docs/CALIBRATION_REGISTRY.md`](docs/CALIBRATION_REGISTRY.md) | the contribution format for sharpening the curve with more campaigns |
+| [`docs/EASY_START.md`](docs/EASY_START.md) | the guided page, the column crosswalk, and what the filter suggestions cannot see |
 | [`docs/LIMITATIONS.md`](docs/LIMITATIONS.md) | every mock, skip, proxy and guessed threshold |
 | [`docs/BACKGROUND.md`](docs/BACKGROUND.md) | competition rules and prior art, with sources and access dates |
 | [`docs/TOOLS.md`](docs/TOOLS.md) | versions, licences, VRAM, what ran and what did not |
