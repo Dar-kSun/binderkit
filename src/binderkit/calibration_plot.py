@@ -24,6 +24,30 @@ GREY = "#444444"
 def reliability_diagram(
     model: cal.CalibrationModel, kind: str | None, path: Path, *, dpi: int = 150
 ) -> Path:
+    """Draw the hero figure and save it as an image file."""
+    fig = reliability_figure(model, kind)  # selects the Agg backend
+    import matplotlib.pyplot as plt
+
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fig.savefig(path, dpi=dpi)
+    plt.close(fig)
+    log.info("wrote %s", path)
+    return path
+
+
+def reliability_svg(model: cal.CalibrationModel, kind: str | None) -> str:
+    """The hero figure as inline SVG, for embedding in a self-contained page."""
+    fig = reliability_figure(model, kind)  # selects the Agg backend
+    import matplotlib.pyplot as plt
+
+    from binderkit.report_html import inline_svg
+
+    svg = inline_svg(fig)
+    plt.close(fig)
+    return svg
+
+
+def reliability_figure(model: cal.CalibrationModel, kind: str | None):  # noqa: ANN201
     """The hero figure: measured binding rate against confidence score.
 
     Draws, in one panel: the diagonal a perfectly calibrated score would lie
@@ -38,7 +62,6 @@ def reliability_diagram(
     import matplotlib.pyplot as plt
 
     c = model.curve(kind)
-    path.parent.mkdir(parents=True, exist_ok=True)
     fig, ax = plt.subplots(figsize=(6.4, 6.0))
 
     ax.plot(
@@ -129,7 +152,4 @@ def reliability_diagram(
     ax.legend(loc="upper left", fontsize=8, framealpha=0.92)
     ax.grid(alpha=0.18, lw=0.6)
     fig.tight_layout()
-    fig.savefig(path, dpi=dpi)
-    plt.close(fig)
-    log.info("wrote %s", path)
-    return path
+    return fig

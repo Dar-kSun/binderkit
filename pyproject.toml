@@ -31,7 +31,7 @@ binderkit = "binderkit.cli:main"
 where = ["src"]
 
 [tool.setuptools.package-data]
-binderkit = ["py.typed", "data/*.json"]
+binderkit = ["py.typed", "data/*.json", "data/*.html"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

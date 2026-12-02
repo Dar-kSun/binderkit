@@ -8,6 +8,8 @@ binderkit study retrospective|geometry|replication|calibration
 binderkit report designs.csv --record filters.yaml
 binderkit calibrate designs.csv [--plot FIG.png]
 binderkit select designs.csv --n-wells 20
+binderkit app [--port 8765] [--out DIR]
+binderkit prepare designs.csv [-o plan.json]
 """
 
 from __future__ import annotations
@@ -238,6 +240,90 @@ def cmd_validate(args: argparse.Namespace) -> int:
     return 0 if result.ok else 1
 
 
+def cmd_app(args: argparse.Namespace) -> int:
+    """Serve the guided page until the user stops it."""
+    from binderkit.app import serve
+
+    serve(
+        Path(args.out),
+        port=args.port,
+        open_browser=not args.no_browser,
+        model_path=args.model,
+    )
+    return 0
+
+
+def cmd_prepare(args: argparse.Namespace) -> int:
+    """Read a table and write the plan the report command takes, pre-filled.
+
+    The command-line half of `binderkit app`: it does the same reading and the
+    same proposing, and leaves a file to edit rather than a form to fill in.
+    The proposed plan carries **no filter stages**, only suggestions, because a
+    stage in a ledger is a claim about what somebody did and this command has
+    not asked anybody.
+    """
+    from binderkit import calibration as cal
+    from binderkit import intake
+
+    model = cal.load_model(args.model)
+    df, reading = intake.read_table(Path(args.input))
+    plan, colmap, suggestions = intake.propose_plan(df, reading, sorted(model.curves))
+
+    print()
+    print(f"binderkit prepare -- {reading.path}")
+    print(f"  {reading.summary()}")
+    for note in reading.notes:
+        print(f"  note: {note}")
+    for warn in reading.warnings:
+        print(f"  WARNING: {warn}")
+    print()
+    print("COLUMNS, AS READ")
+    for line in colmap.explain():
+        print(f"  {line}")
+    for w in colmap.matches["score"].warnings:
+        print(f"  WARNING: {w}")
+    print()
+    if suggestions:
+        print("THRESHOLDS YOUR TABLE SUGGESTS -- confirm or delete each one")
+        for s in suggestions:
+            print(f"  {s.column} {s.threshold}   [{s.confidence}]")
+            print(f"    {s.evidence}")
+    else:
+        print("NO THRESHOLDS WERE SUGGESTED. No column stops dead at a round number, which")
+        print("  is common and does not mean nothing was filtered. Write the stages in by hand.")
+    print()
+
+    payload = plan.to_dict()
+    payload["stages"] = []
+    payload["suggested_stages"] = [
+        {
+            "name": f"{s.column} {s.threshold}",
+            "column": s.column,
+            "threshold": s.threshold,
+            "n_in": None,
+            "n_out": s.n_out,
+            "note": "SUGGESTED, NOT DECLARED: move into `stages` only if you applied it",
+            "evidence": s.evidence,
+        }
+        for s in suggestions
+    ]
+    out = Path(args.output or "plan.json")
+    out.parent.mkdir(parents=True, exist_ok=True)
+    import json as _json
+
+    out.write_text(_json.dumps(payload, indent=2) + "\n", encoding="utf-8")
+    print(f"  wrote {out}")
+    print()
+    print("NEXT")
+    print("  1. Open it and move any suggestion you actually applied from")
+    print("     `suggested_stages` into `stages`, adding how many designs entered it.")
+    print("  2. Add the stages the table could not see, and `n_generated`.")
+    print(f"  3. binderkit report {args.input} --record {out} -o report.html")
+    print()
+    print("  Or run `binderkit app` and do all of that in a browser.")
+    return 0
+
+
 def cmd_study(args: argparse.Namespace) -> int:
     if args.which == "retrospective":
         from studies.retrospective.run_study import main as study_main
@@ -263,6 +349,39 @@ def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="binderkit", description=__doc__)
     p.add_argument("-v", "--verbose", action="store_true")
     sub = p.add_subparsers(dest="cmd", required=True)
+
+    a = sub.add_parser(
+        "app",
+        help="open the guided page in a browser: drop a table in, get the report out",
+        description=(
+            "Serves one page on this machine, at 127.0.0.1. Drop in a design table of any "
+            "shape, confirm what the columns are, say how you filtered, choose what you "
+            "want back. Nothing leaves the machine and no network call is made."
+        ),
+    )
+    a.add_argument("--port", type=int, default=8765, help="port to serve on (default 8765)")
+    a.add_argument(
+        "--out",
+        default="reports",
+        help="directory the results are written to (default ./reports)",
+    )
+    a.add_argument("--no-browser", action="store_true", help="do not open a browser")
+    a.add_argument("--model", default=None, help="path to a calibration artefact")
+    a.set_defaults(func=cmd_app)
+
+    pr = sub.add_parser(
+        "prepare",
+        help="read any design table and write a pre-filled plan for `report`",
+        description=(
+            "The command-line half of `binderkit app`: reads a table in whatever shape it "
+            "is in, says which column it read as what and why, suggests the thresholds the "
+            "table's own distributions point at, and writes a plan file to edit."
+        ),
+    )
+    pr.add_argument("input", help="the design table: CSV, TSV, Excel or Parquet")
+    pr.add_argument("-o", "--output", default=None, help="where to write the plan (plan.json)")
+    pr.add_argument("--model", default=None, help="path to a calibration artefact")
+    pr.set_defaults(func=cmd_prepare)
 
     c = sub.add_parser("compute", help="probe hardware and set the tier")
     c.add_argument("--write", action="store_true", help="write docs/COMPUTE.md")

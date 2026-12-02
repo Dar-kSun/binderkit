@@ -71,6 +71,15 @@ tr.highlight td{background:#fdf3ee}
 .headline{font-size:2.1rem;font-weight:700;line-height:1.1;margin:.4rem 0 .2rem}
 .headline .ci{font-size:.95rem;font-weight:400;color:var(--muted);display:block;margin-top:.3rem}
 .unknown{color:var(--unavailable);font-style:italic}
+.lead{background:var(--panel);border:1px solid var(--rule);border-left:4px solid var(--accent);
+border-radius:8px;padding:1.1rem 1.4rem;margin:0 0 1.2rem}
+.lead h3{margin-top:1rem}
+.lead ol{margin:.4rem 0 .2rem;padding-left:1.3rem}
+.lead li{margin:.45rem 0}
+.quote{margin:.8rem 0;padding:.9rem 1.1rem;background:#f6f4f0;border-left:3px solid var(--rule);
+border-radius:0 6px 6px 0;font-size:.92rem}
+pre.cmd{background:#2c2a28;color:#f4f1ec;padding:.75rem 1rem;border-radius:6px;overflow-x:auto;
+font-size:.84rem;margin:.6rem 0}
 .caveats{background:#f3f1ec;border:1px dashed var(--rule);border-radius:8px;
 padding:1rem 1.3rem;font-size:.88rem}
 .caveats li{margin:.55rem 0}
@@ -111,18 +120,64 @@ def _markup(text: str) -> str:
     return re.sub(r"`([^`]+?)`", r"<code>\1</code>", out)
 
 
-def _svg(fig) -> str:  # noqa: ANN001 - a matplotlib Figure
+def inline_svg(fig) -> str:  # noqa: ANN001 - a matplotlib Figure
     """Render a figure to inline SVG, with the XML preamble stripped.
 
     Inline rather than a base64 PNG so the file stays text, stays small and
-    stays sharp when someone prints it.
+    stays sharp when someone prints it. Public because `binderkit.bundle`
+    embeds the reliability diagram the same way.
     """
     import io
 
+    import matplotlib
+
     buf = io.StringIO()
-    fig.savefig(buf, format="svg", bbox_inches="tight")
+    # Two renderings of one report should be the same bytes, so that a page
+    # can be diffed and a reader can tell whether anything actually changed.
+    # Matplotlib salts its generated clip-path ids from a random UUID unless
+    # `svg.hashsalt` is set, and writes the date into the metadata; both are
+    # fixed here.
+    with matplotlib.rc_context({"svg.hashsalt": "binderkit"}):
+        fig.savefig(buf, format="svg", bbox_inches="tight", metadata={"Date": None})
     svg = buf.getvalue()
-    return svg[svg.index("<svg") :]
+    return _namespace_ids(svg[svg.index("<svg") :])
+
+
+#: Matches an id, or a reference to one, in a matplotlib SVG.
+_ID_REF = re.compile(r'(?P<lead>id="|url\(#|xlink:href="#|href="#)(?P<id>[^"\)]+)')
+
+
+def _namespace_ids(svg: str) -> str:
+    """Give one figure's element ids a prefix of their own.
+
+    Matplotlib numbers its ids per figure -- `text_7`, `ytick_1`, the glyph
+    definitions every piece of text is drawn from, and the clip rectangles the
+    axes are drawn inside. Inline two figures in one page and those ids
+    collide: a duplicate id resolves to the *first* definition in the document,
+    so the second figure draws with the first figure's glyphs and, worse, is
+    clipped to the first figure's axes rectangle. That is what cut the y-axis
+    label off the reliability diagram when it became the page's third figure.
+
+    The prefix is a hash of the figure's own markup, so it is stable across
+    runs -- two renderings of the same report produce byte-identical pages --
+    and two figures differ as soon as anything in them does.
+    """
+    import hashlib
+
+    ids = set(re.findall(r'id="([^"]+)"', svg))
+    if not ids:
+        return svg
+    prefix = "k" + hashlib.sha1(svg.encode("utf-8")).hexdigest()[:10] + "-"
+    return _ID_REF.sub(
+        lambda m: (
+            m.group("lead") + (prefix + m.group("id") if m.group("id") in ids else m.group("id"))
+        ),
+        svg,
+    )
+
+
+#: The private name this module used before `bundle` needed the same thing.
+_svg = inline_svg
 
 
 # --------------------------------------------------------------------------
@@ -460,8 +515,25 @@ def render(
     ordered: np.ndarray | None,
     model: cal.CalibrationModel,
     path: Path,
+    *,
+    lead: str | None = None,
+    extras: list[tuple[str, str, str]] | None = None,
 ) -> Path:
-    """Write the whole report as one self-contained HTML file."""
+    """Write the whole report as one self-contained HTML file.
+
+    Parameters
+    ----------
+    lead
+        Optional HTML placed above the sections: the plain-language summary
+        `binderkit.bundle` writes, so that the first thing a reader meets is
+        what the page says rather than what the tool is.
+    extras
+        Optional `(title, blurb, body)` sections appended after the five
+        standing ones -- the order sheet, the per-design table, the reliability
+        diagram -- so that everything a user asked for arrives in one file
+        instead of four. They carry no verdict: a verdict is a judgement of a
+        campaign, and an order sheet is a list.
+    """
     rec = report.record
     bodies = {
         "Filter ledger": _ledger_section(report.ledger),
@@ -507,6 +579,11 @@ def render(
             "</section>"
         )
 
+    for title, blurb, body in extras or []:
+        sections.append(
+            f'<section><h2>{_esc(title)}</h2><p class="small">{_esc(blurb)}</p>{body}</section>'
+        )
+
     caveat_items = "".join(f"<li>{_markup(_split_tag(c))}</li>" for c in report.caveats)
 
     overall = report.verdict
@@ -521,6 +598,7 @@ def render(
 before ordering.</strong> It does not generate, fold, filter or rank designs. It
 describes a pool that has already been filtered, so that the hit rate it eventually
 produces means something to someone who was not there.</div>
+{lead or ""}
 <p class="meta">
 target <code>{_esc(rec.target or "not stated")}</code> &middot;
 {report.n_designs:,} designs &middot;

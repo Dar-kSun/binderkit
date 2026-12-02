@@ -1,0 +1,581 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>binderkit &mdash; campaign report</title>
+<style>
+:root{--ink:#1a1a1a;--muted:#5d5d5d;--rule:#e0ddd8;--bg:#fbfaf8;--panel:#fff;
+--pass:#2e7d52;--caution:#b8860b;--stop:#c0392b;--unavailable:#8a8a8a;--accent:#d97757;}
+*{box-sizing:border-box}
+body{margin:0;padding:2rem 1rem 5rem;background:var(--bg);color:var(--ink);
+font:16px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+.wrap{max-width:54rem;margin:0 auto}
+h1{font-size:1.75rem;margin:0 0 .3rem;line-height:1.2}
+h2{font-size:1.1rem;margin:0 0 .2rem;display:flex;gap:.6rem;align-items:baseline}
+h2 .n{color:var(--accent);font-variant-numeric:tabular-nums}
+h3{font-size:.82rem;margin:1.3rem 0 .4rem;color:var(--muted);text-transform:uppercase;
+letter-spacing:.06em}
+p{margin:.6rem 0}
+.sub{color:var(--muted);margin:0 0 1.6rem}
+.position{background:#efece6;border-left:4px solid var(--accent);padding:.7rem 1rem;
+margin:0 0 1.6rem;font-size:.93rem}
+section{background:var(--panel);border:1px solid var(--rule);border-radius:8px;
+padding:1.2rem 1.4rem;margin:0 0 1.1rem}
+section[hidden]{display:none}
+section.done{border-color:#cfe3d6}
+.small{font-size:.87rem;color:var(--muted)}
+.drop{border:2px dashed var(--rule);border-radius:8px;padding:2.2rem 1rem;text-align:center;
+background:#fdfcfa;transition:border-color .15s,background .15s;cursor:pointer}
+.drop:hover,.drop.over{border-color:var(--accent);background:#fdf3ee}
+.drop strong{display:block;font-size:1.05rem;margin-bottom:.3rem}
+button{font:inherit;border:1px solid var(--rule);background:#f6f4f0;color:var(--ink);
+padding:.45rem .9rem;border-radius:6px;cursor:pointer}
+button:hover{background:#efece6}
+button.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600;
+padding:.6rem 1.3rem}
+button.primary:hover{background:#c96646}
+button.primary:disabled{background:#d8d4ce;border-color:#d8d4ce;cursor:not-allowed}
+button.link{border:0;background:none;color:var(--accent);text-decoration:underline;padding:.2rem}
+table{border-collapse:collapse;width:100%;margin:.7rem 0;font-size:.9rem}
+th,td{text-align:left;padding:.4rem .55rem;border-bottom:1px solid var(--rule);vertical-align:top}
+th{font-weight:600;color:var(--muted);font-size:.78rem;text-transform:uppercase;
+letter-spacing:.04em}
+input[type=text],input[type=number],select{font:inherit;padding:.35rem .5rem;border-radius:5px;
+border:1px solid var(--rule);background:#fff;max-width:100%}
+input[type=number]{width:7.5rem}
+label{display:block}
+.field{margin:0 0 1rem}
+.field .why{font-size:.84rem;color:var(--muted);margin:.25rem 0 0}
+.field .note{font-size:.84rem;color:#8a5a12;background:#fdf6e6;border-left:3px solid var(--caution);
+padding:.5rem .7rem;margin:.4rem 0 0;border-radius:0 5px 5px 0}
+.row{display:flex;gap:.8rem;flex-wrap:wrap;align-items:flex-start}
+.row>div{flex:1 1 12rem}
+.check{display:flex;gap:.6rem;align-items:flex-start;margin:.7rem 0}
+.check input{margin-top:.35rem;flex:0 0 auto}
+.check .body{flex:1 1 auto}
+.check .body code{background:#efece6;padding:.1rem .3rem;border-radius:3px}
+.badge{font-size:.7rem;font-weight:700;letter-spacing:.08em;padding:.2rem .5rem;border-radius:4px;
+color:#fff;white-space:nowrap}
+.badge.pass{background:var(--pass)}.badge.caution{background:var(--caution)}
+.badge.stop{background:var(--stop)}.badge.unavailable{background:var(--unavailable)}
+.badge.strong{background:var(--pass)}.badge.weak{background:var(--caution)}
+.badge.exact{background:var(--pass)}.badge.none{background:var(--unavailable)}
+.err{background:#fdeeec;border-left:4px solid var(--stop);padding:.7rem 1rem;margin:.8rem 0;
+border-radius:0 6px 6px 0;font-size:.92rem}
+.ok{background:#eef6f1;border-left:4px solid var(--pass);padding:.7rem 1rem;margin:.8rem 0;
+border-radius:0 6px 6px 0;font-size:.92rem}
+.preview{overflow-x:auto}
+.preview table{font-size:.8rem;white-space:nowrap}
+.files li{margin:.45rem 0}
+.files a{color:var(--accent)}
+.spinner{display:inline-block;width:.9rem;height:.9rem;border:2px solid #fff;
+border-top-color:transparent;border-radius:50%;animation:spin .7s linear infinite;
+vertical-align:-.1rem;margin-right:.5rem}
+@keyframes spin{to{transform:rotate(360deg)}}
+footer{color:var(--muted);font-size:.82rem;margin-top:2rem;border-top:1px solid var(--rule);
+padding-top:1rem}
+code{font-size:.9em}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<h1>binderkit</h1>
+<p class="sub">Your campaign, judged in one page you can forward.</p>
+<div class="position">
+  <strong>Where this sits in your workflow: after filtering, before ordering.</strong>
+  It does not design, fold, filter or rank anything. Give it the table you have left after
+  filtering and it tells you what your hit rate is conditional on, what your ordering looks
+  like it was made on, and where your campaign sits against 1,320 published designs whose
+  wet-lab results are known. Everything runs on this machine.
+</div>
+
+<!-- 1 -------------------------------------------------------------- -->
+<section id="s1">
+  <h2><span class="n">1</span> Your design table</h2>
+  <p class="small">CSV, TSV, Excel or Parquet. Any column names &mdash; the next step shows you
+  what it made of them, and you can correct it. Nothing is uploaded anywhere: this page is
+  talking to a program on your own computer.</p>
+  <div class="drop" id="drop" tabindex="0" role="button"
+       aria-label="Choose or drop your design table">
+    <strong>Drop your table here</strong>
+    <span class="small">or click to choose a file</span>
+  </div>
+  <input type="file" id="file" hidden accept=".csv,.tsv,.tab,.txt,.xlsx,.xls,.parquet,.json">
+  <div id="s1out"></div>
+</section>
+
+<!-- 2 -------------------------------------------------------------- -->
+<section id="s2" hidden>
+  <h2><span class="n">2</span> What each column is</h2>
+  <p class="small">Read from your headers and from the values underneath them. Change anything
+  that is wrong; only the score column is required.</p>
+  <div id="fields"></div>
+  <div class="field" id="kindfield">
+    <label for="score_kind"><strong>Which fitted curve your score is on</strong></label>
+    <select id="score_kind"></select>
+    <p class="why" id="kindwhy"></p>
+  </div>
+  <div class="row">
+    <div>
+      <label for="campaign_id"><strong>A name for this campaign</strong></label>
+      <input type="text" id="campaign_id">
+    </div>
+    <div>
+      <label for="target"><strong>Target</strong> <span class="small">(optional)</span></label>
+      <input type="text" id="target" placeholder="EGFR">
+      <p class="why">Used only to look up a measured base rate for that target, never to
+      calibrate it.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 3 -------------------------------------------------------------- -->
+<section id="s3" hidden>
+  <h2><span class="n">3</span> How you filtered</h2>
+  <p class="small">This is the part no tool can work out for you, and the part that makes your
+  hit rate comparable with anyone else's. Below is what your table's own distributions suggest.
+  <strong>Tick only the cuts you actually applied.</strong> A tick is you stating it; the report
+  records it as declared by you, and says so.</p>
+  <div id="suggestions"></div>
+  <h3>Stages to add yourself</h3>
+  <div id="stages"></div>
+  <button type="button" id="addstage">Add a stage</button>
+  <h3>Before any filtering</h3>
+  <div class="row">
+    <div>
+      <label for="n_generated"><strong>How many designs did you start with?</strong></label>
+      <input type="number" id="n_generated" min="1" step="1" placeholder="e.g. 20000">
+      <p class="why">The number generated before any filter. Your table cannot know it, because
+      the designs it removed are not in the file.</p>
+    </div>
+    <div>
+      <label for="base_rate"><strong>Known base rate for this target</strong>
+        <span class="small">(optional)</span></label>
+      <input type="number" id="base_rate" min="0.001" max="0.999" step="0.001"
+             placeholder="0.10">
+      <p class="why">If you know what fraction of designs bind for this target from past work.
+      It is the single biggest unknown in any expected-binder number.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 4 -------------------------------------------------------------- -->
+<section id="s4" hidden>
+  <h2><span class="n">4</span> What you want back</h2>
+  <p class="small">Everything ticked arrives as one HTML page, with the tables also written
+  beside it as CSV.</p>
+  <div class="check">
+    <input type="checkbox" id="o_report" checked disabled>
+    <div class="body"><label for="o_report"><strong>The campaign report</strong></label>
+      <p class="small">Five sections, each ending in pass, caution or stop: your filter ledger,
+      what your ordering looks like it was selected on, where your scores sit against the
+      reference, and &mdash; if you named an outcome column &mdash; your conditional hit rate
+      and how well the reference curve described it.</p></div>
+  </div>
+  <div class="check">
+    <input type="checkbox" id="o_order">
+    <div class="body">
+      <label for="o_order"><strong>An order sheet for a budget of</strong>
+        <input type="number" id="o_wells" value="20" min="1" step="1"> <strong>wells</strong>
+      </label>
+      <p class="small">Which designs to order, how many binders to expect back with an interval,
+      the same number for ranking by raw score, the random floor, and a paragraph you can paste
+      into a budget request.</p>
+    </div>
+  </div>
+  <div class="check">
+    <input type="checkbox" id="o_prob">
+    <div class="body"><label for="o_prob"><strong>Every design's probability of binding</strong>
+      </label>
+      <p class="small">Your score turned into a measured probability, with its interval and a
+      flag where the score is outside what the curve has seen. It does not reorder anything.</p>
+    </div>
+  </div>
+  <div class="check">
+    <input type="checkbox" id="o_rel" checked>
+    <div class="body"><label for="o_rel"><strong>The reference curve itself</strong></label>
+      <p class="small">The reliability diagram: what a confidence score actually maps to,
+      measured on 1,320 designs against 15 targets.</p>
+    </div>
+  </div>
+  <p style="margin-top:1.4rem">
+    <button type="button" class="primary" id="build">Build my report</button>
+  </p>
+  <div id="s4out"></div>
+</section>
+
+<!-- 5 -------------------------------------------------------------- -->
+<section id="s5" hidden>
+  <h2><span class="n">5</span> Your result</h2>
+  <div id="result"></div>
+</section>
+
+<footer>
+  Running locally from the <code>binderkit</code> package. The reference mapping is fitted on
+  the Anthropic de novo binder design release (CC BY 4.0), 1,320 designs against 15 targets
+  with adjudicated wet-lab outcomes. Held-out, target-grouped calibration error ECE 0.041.
+  Limits, in full: <code>docs/LIMITATIONS.md</code>.
+</footer>
+</div>
+
+<script>
+"use strict";
+const $ = (id) => document.getElementById(id);
+const el = (tag, attrs = {}, text) => {
+  const n = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (k === "class") n.className = v; else n.setAttribute(k, v);
+  }
+  if (text !== undefined) n.textContent = text;
+  return n;
+};
+let STATE = null;   // the last /inspect answer
+
+/* ---------- step 1: the file ---------- */
+const drop = $("drop"), filein = $("file");
+drop.addEventListener("click", () => filein.click());
+drop.addEventListener("keydown", (e) => {
+  if (e.key === "Enter" || e.key === " ") { e.preventDefault(); filein.click(); }
+});
+["dragenter", "dragover"].forEach((t) => drop.addEventListener(t, (e) => {
+  e.preventDefault(); drop.classList.add("over");
+}));
+["dragleave", "drop"].forEach((t) => drop.addEventListener(t, (e) => {
+  e.preventDefault(); drop.classList.remove("over");
+}));
+drop.addEventListener("drop", (e) => {
+  if (e.dataTransfer.files.length) send(e.dataTransfer.files[0]);
+});
+filein.addEventListener("change", () => { if (filein.files.length) send(filein.files[0]); });
+
+async function send(file) {
+  const out = $("s1out");
+  out.innerHTML = "";
+  out.appendChild(el("p", { class: "small" }, "Reading " + file.name + "…"));
+  let res, body;
+  try {
+    res = await fetch("/inspect", {
+      method: "POST",
+      headers: { "Content-Type": "application/octet-stream",
+                 "X-Filename": encodeURIComponent(file.name) },
+      body: await file.arrayBuffer(),
+    });
+    body = await res.json();
+  } catch (err) {
+    out.innerHTML = "";
+    out.appendChild(el("div", { class: "err" }, "Could not reach binderkit: " + err));
+    return;
+  }
+  out.innerHTML = "";
+  if (!res.ok) {
+    out.appendChild(el("div", { class: "err" }, body.error || "that file could not be read"));
+    return;
+  }
+  STATE = body;
+  const ok = el("div", { class: "ok" });
+  ok.appendChild(el("strong", {}, file.name + " — " + body.summary));
+  out.appendChild(ok);
+  (body.notes || []).forEach((n) => out.appendChild(el("p", { class: "small" }, "· " + n)));
+  (body.warnings || []).forEach((w) => out.appendChild(el("div", { class: "err" }, w)));
+  out.appendChild(preview(body.preview));
+  $("s1").classList.add("done");
+  fillFields(body);
+  fillSuggestions(body);
+  ["s2", "s3", "s4"].forEach((s) => $(s).hidden = false);
+  $("s2").scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+function preview(p) {
+  const box = el("div", { class: "preview" });
+  box.appendChild(el("h3", {}, "The first rows, as read"));
+  const t = el("table"), thead = el("thead"), hr = el("tr");
+  p.columns.forEach((c) => hr.appendChild(el("th", {}, c)));
+  thead.appendChild(hr); t.appendChild(thead);
+  const tb = el("tbody");
+  p.rows.forEach((r) => {
+    const tr = el("tr");
+    r.forEach((v) => tr.appendChild(el("td", {}, v)));
+    tb.appendChild(tr);
+  });
+  t.appendChild(tb); box.appendChild(t);
+  return box;
+}
+
+/* ---------- step 2: the columns ---------- */
+function fillFields(body) {
+  const host = $("fields");
+  host.innerHTML = "";
+  body.fields.forEach((f) => {
+    const wrap = el("div", { class: "field" });
+    const lab = el("label", { for: "f_" + f.field });
+    lab.appendChild(el("strong", {}, f.label));
+    if (f.required) lab.appendChild(el("span", { class: "small" }, "  required"));
+    wrap.appendChild(lab);
+    const sel = el("select", { id: "f_" + f.field, "data-field": f.field });
+    sel.appendChild(el("option", { value: "" }, f.required ? "— choose —"
+                                                           : "— not in my table —"));
+    body.columns.forEach((c) => {
+      const o = el("option", { value: c }, c);
+      if (c === f.column) o.setAttribute("selected", "selected");
+      sel.appendChild(o);
+    });
+    wrap.appendChild(sel);
+    if (f.column) {
+      const b = el("span", { class: "badge " + f.confidence }, f.confidence);
+      b.style.marginLeft = ".5rem";
+      wrap.appendChild(b);
+    }
+    wrap.appendChild(el("p", { class: "why" }, f.why));
+    if (f.note) wrap.appendChild(el("p", { class: "note" }, f.note));
+    host.appendChild(wrap);
+  });
+  const kind = $("score_kind");
+  kind.innerHTML = "";
+  kind.appendChild(el("option", { value: "" }, "— none applies, skip the probabilities —"));
+  (body.curves || []).forEach((c) => {
+    const o = el("option", { value: c }, c);
+    if (c === body.score_kind) o.setAttribute("selected", "selected");
+    kind.appendChild(o);
+  });
+  $("kindwhy").textContent = body.score_kind
+    ? body.score_kind_why + ". These ten curves are fitted per structure predictor and they "
+      + "differ, so if your score came from one predictor, say which."
+    : (body.score_kind_why || "No fitted curve was matched.")
+      + ". The ledger, the fingerprint and the hit rate need no curve and will still run.";
+  $("campaign_id").value = body.campaign_id || "";
+  $("target").value = body.target || "";
+}
+
+/* ---------- step 3: the filters ---------- */
+function fillSuggestions(body) {
+  const host = $("suggestions");
+  host.innerHTML = "";
+  if (!body.suggestions.length) {
+    host.appendChild(el("p", { class: "small" },
+      "Nothing in your table looks like a threshold: no column stops dead at a round number. "
+      + "That is common, and it does not mean you did not filter — a cut that removed "
+      + "little, or one made on a column that is not in this file, leaves no mark. Add the "
+      + "stages you remember below."));
+    return;
+  }
+  body.suggestions.forEach((s, i) => {
+    const row = el("div", { class: "check" });
+    const cb = el("input", { type: "checkbox", id: "sg_" + i });
+    cb.dataset.i = i;
+    row.appendChild(cb);
+    const b = el("div", { class: "body" });
+    const lab = el("label", { for: "sg_" + i });
+    lab.appendChild(el("strong", {}, "I filtered on "));
+    lab.appendChild(el("code", {}, s.column + " " + s.threshold));
+    const badge = el("span", { class: "badge " + s.confidence }, s.confidence);
+    badge.style.marginLeft = ".5rem";
+    lab.appendChild(badge);
+    b.appendChild(lab);
+    b.appendChild(el("p", { class: "small" }, s.evidence));
+    const cnt = el("p", { class: "small" });
+    const cl = el("label", { for: "sg_in_" + i });
+    cl.appendChild(document.createTextNode("How many designs entered this stage? "));
+    cnt.appendChild(cl);
+    const cin = el("input", { type: "number", id: "sg_in_" + i, min: "1", step: "1" });
+    cin.setAttribute("placeholder", "e.g. 20000");
+    cnt.appendChild(cin);
+    cnt.appendChild(el("span", { class: "small" },
+      "  — " + s.n_out + " survived, which is the whole table. Your file cannot say how "
+      + "many went in, because what this stage removed is not in it."));
+    b.appendChild(cnt);
+    row.appendChild(b);
+    host.appendChild(row);
+  });
+  const note = el("p", { class: "small" });
+  note.appendChild(el("em", {}, "What you leave unticked is kept too: the report lists the "
+    + "thresholds it suggested and you did not confirm, so a reader can see they were "
+    + "considered and not quietly dropped."));
+  host.appendChild(note);
+}
+
+let nstages = 0;
+$("addstage").addEventListener("click", () => addStage());
+function addStage(prefill) {
+  const host = $("stages");
+  const i = nstages++;
+  const row = el("div", { class: "row", id: "st_" + i });
+  row.style.marginBottom = ".9rem";
+  const mk = (label, id, type, ph, value) => {
+    const d = el("div");
+    const l = el("label", { for: id });
+    l.appendChild(el("span", { class: "small" }, label));
+    d.appendChild(l);
+    const inp = el("input", { type: type, id: id });
+    if (ph) inp.setAttribute("placeholder", ph);
+    if (value !== undefined && value !== null) inp.value = value;
+    d.appendChild(inp);
+    return d;
+  };
+  row.appendChild(mk("what the stage was", "st_name_" + i, "text", "developability filter",
+                     prefill && prefill.name));
+  row.appendChild(mk("column (if any)", "st_col_" + i, "text", "ipsae_mean",
+                     prefill && prefill.column));
+  row.appendChild(mk("threshold", "st_th_" + i, "text", ">= 0.6", prefill && prefill.threshold));
+  row.appendChild(mk("entered", "st_in_" + i, "number", "", prefill && prefill.n_in));
+  row.appendChild(mk("survived", "st_out_" + i, "number", "", prefill && prefill.n_out));
+  const rm = el("div");
+  rm.style.flex = "0 0 auto";
+  const btn = el("button", { type: "button", class: "link" }, "remove");
+  btn.addEventListener("click", () => row.remove());
+  rm.appendChild(btn);
+  row.appendChild(rm);
+  host.appendChild(row);
+}
+
+/* ---------- step 4: build ---------- */
+function collectPlan() {
+  const stages = [];
+  (STATE.suggestions || []).forEach((s, i) => {
+    const cb = $("sg_" + i);
+    if (cb && cb.checked) {
+      const entered = $("sg_in_" + i);
+      stages.push({
+        name: s.column + " " + s.threshold, column: s.column, threshold: s.threshold,
+        n_in: entered && entered.value ? Number(entered.value) : null,
+        n_out: s.n_out,
+        note: "confirmed by the user from a suggested threshold",
+      });
+    }
+  });
+  document.querySelectorAll("#stages .row").forEach((row) => {
+    const get = (p) => {
+      const n = row.querySelector("[id^=st_" + p + "_]");
+      return n && n.value.trim() ? n.value.trim() : null;
+    };
+    const name = get("name"), col = get("col"), th = get("th");
+    if (!name && !col && !th) return;
+    stages.push({
+      name: name || col || "unnamed stage", column: col, threshold: th,
+      n_in: get("in") ? Number(get("in")) : null,
+      n_out: get("out") ? Number(get("out")) : null,
+      note: "declared by the user",
+    });
+  });
+  const declined = [];
+  (STATE.suggestions || []).forEach((s, i) => {
+    const cb = $("sg_" + i);
+    if (cb && !cb.checked) {
+      declined.push({ column: s.column, threshold: s.threshold, evidence: s.evidence });
+    }
+  });
+  const val = (id) => { const v = $(id).value.trim(); return v === "" ? null : v; };
+  const field = (f) => { const n = $("f_" + f); return n && n.value ? n.value : null; };
+  return {
+    campaign_id: val("campaign_id") || "campaign",
+    target: val("target"),
+    score_col: field("score"),
+    score_kind: $("score_kind").value || null,
+    ordered_col: field("ordered"),
+    outcome_col: field("outcome"),
+    base_rate: val("base_rate") ? Number(val("base_rate")) : null,
+    n_generated: val("n_generated") ? Number(val("n_generated")) : null,
+    stages: stages,
+    declined_suggestions: declined,
+    columns: {
+      score: field("score"), design_id: field("design_id"), ordered: field("ordered"),
+      outcome: field("outcome"), target: field("target"),
+    },
+    mapping_notes: (STATE.fields || []).filter((f) => f.column)
+      .map((f) => f.field + ": '" + f.column + "' (" + f.confidence + ") — " + f.why),
+    reading: (STATE.notes || []).concat(STATE.warnings || []),
+    outputs: {
+      report: true,
+      order_sheet: $("o_order").checked ? Number($("o_wells").value) : null,
+      probabilities: $("o_prob").checked,
+      reliability: $("o_rel").checked,
+      plan: true, csv_files: true,
+    },
+  };
+}
+
+$("build").addEventListener("click", async () => {
+  const btn = $("build"), out = $("s4out");
+  out.innerHTML = "";
+  if (!$("f_score").value) {
+    out.appendChild(el("div", { class: "err" },
+      "Choose the confidence score column in step 2 first. It is the one thing this cannot "
+      + "guess for you: calibrating the wrong column against wet-lab binding would look "
+      + "right and be wrong."));
+    return;
+  }
+  btn.disabled = true;
+  btn.innerHTML = "";
+  btn.appendChild(el("span", { class: "spinner" }));
+  btn.appendChild(document.createTextNode("Working…"));
+  let res, body;
+  try {
+    res = await fetch("/build", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(collectPlan()),
+    });
+    body = await res.json();
+  } catch (err) {
+    out.appendChild(el("div", { class: "err" }, "Could not reach binderkit: " + err));
+    reset(btn);
+    return;
+  }
+  reset(btn);
+  if (!res.ok) {
+    out.appendChild(el("div", { class: "err" }, body.error || "that did not work"));
+    return;
+  }
+  showResult(body);
+});
+
+function reset(btn) {
+  btn.disabled = false;
+  btn.textContent = "Build my report";
+}
+
+function showResult(body) {
+  const host = $("result");
+  host.innerHTML = "";
+  const head = el("p");
+  head.appendChild(el("span", { class: "badge " + body.verdict }, body.verdict.toUpperCase()));
+  head.appendChild(document.createTextNode("  " + body.headline));
+  host.appendChild(head);
+
+  const t = el("table"), tb = el("tbody");
+  body.sections.forEach((s) => {
+    const tr = el("tr");
+    tr.appendChild(el("td", {}, s.title));
+    const td = el("td");
+    td.appendChild(el("span", { class: "badge " + s.verdict }, s.verdict.toUpperCase()));
+    tr.appendChild(td);
+    tb.appendChild(tr);
+  });
+  t.appendChild(tb);
+  host.appendChild(t);
+
+  (body.warnings || []).forEach((w) =>
+    host.appendChild(el("p", { class: "small" }, "· " + w)));
+
+  host.appendChild(el("h3", {}, "Files written to " + body.outdir));
+  const ul = el("ul", { class: "files" });
+  body.files.forEach((f) => {
+    const li = el("li");
+    const a = el("a", { href: f.url, target: "_blank", rel: "noopener" }, f.name);
+    li.appendChild(a);
+    li.appendChild(el("span", { class: "small" },
+      "  " + (f.bytes / 1024).toFixed(0) + " kB" + (f.is_report ? "  ← the report" : "")));
+    ul.appendChild(li);
+  });
+  host.appendChild(ul);
+  host.appendChild(el("p", { class: "small" },
+    "The HTML page has no scripts and no external files, so it opens from an email "
+    + "attachment on a machine that has never seen binderkit. The plan file beside it holds "
+    + "every choice you made here; `binderkit report your-table.csv --record <plan>.json` "
+    + "repeats this exactly."));
+  $("s5").hidden = false;
+  $("s5").scrollIntoView({ behavior: "smooth", block: "start" });
+}
+</script>
+</body>
+</html>

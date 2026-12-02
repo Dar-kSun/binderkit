@@ -471,19 +471,31 @@ def _write_order_sheet(picked: pd.DataFrame, path: Path, justification: str) -> 
 
 
 def run_report(args: argparse.Namespace) -> int:
-    """Judge a campaign and write one self-contained HTML page."""
-    from binderkit.report_html import render
+    """Judge a campaign and write one self-contained HTML page.
+
+    Shares its whole body with `binderkit app`: both read a plan, both call
+    `bundle.build`. The page and the command cannot drift apart, and a plan
+    written by one is run by the other.
+    """
+    from binderkit import bundle, intake
 
     model = cal.load_model(args.model)
-    df = read_designs(Path(args.input))
+    df, reading = intake.read_table(Path(args.input))
+    for note in reading.notes:
+        log.debug("intake: %s", note)
+    for warn in reading.warnings:
+        log.warning("%s", warn)
 
-    record = (
-        camp.CampaignRecord.from_file(Path(args.record))
+    plan = (
+        intake.Plan.from_file(Path(args.record))
         if args.record
-        else camp.CampaignRecord(campaign_id=Path(args.input).stem)
+        else intake.Plan(record=camp.CampaignRecord(campaign_id=Path(args.input).stem))
     )
-    # Command-line values win over the record, so a user can run the report
-    # against a record they have not finished editing.
+    plan.reading = [*reading.notes, *reading.warnings, *plan.reading]
+
+    # Command-line values win over the plan, so a user can run against a plan
+    # they have not finished editing.
+    record = plan.record
     if args.campaign_id:
         record.campaign_id = args.campaign_id
     if args.target:
@@ -492,30 +504,53 @@ def run_report(args: argparse.Namespace) -> int:
         record.ordered_col = args.ordered_col
     if args.outcome_col:
         record.outcome_col = args.outcome_col
+    if args.score_col:
+        record.score_col = args.score_col
+    if args.score_kind:
+        record.score_kind = args.score_kind
     if args.base_rate is not None:
         if not 0.0 < args.base_rate < 1.0:
             raise UsageError(f"--base-rate must be in (0, 1), got {args.base_rate}")
         record.base_rate = args.base_rate
+    if args.n_generated is not None:
+        record.n_generated = args.n_generated
 
-    score_col = resolve_score_column(df, args.score_col or record.score_col)
-    kind = resolve_kind(model, score_col, args.score_kind or record.score_kind)
+    if args.order_sheet is not None:
+        plan.outputs.order_sheet = args.order_sheet
+    if args.with_probabilities:
+        plan.outputs.probabilities = True
+    if args.with_reliability:
+        plan.outputs.reliability = True
+    if args.no_extra_files:
+        plan.outputs.csv_files = False
+        plan.outputs.plan = False
 
-    report = camp.analyse(df, record, model, score_col=score_col, score_kind=kind)
-
-    scores = pd.to_numeric(df[score_col], errors="coerce").to_numpy(dtype=float)
-    ordered = camp.read_flag_column(df, record.ordered_col)
-    out = Path(args.output or f"{record.campaign_id}_report.html")
-    render(report, scores, ordered, model, out)
+    out = Path(args.output) if args.output else None
+    outdir = out.parent if out else Path.cwd()
+    result = bundle.build(
+        df,
+        plan,
+        model,
+        outdir,
+        input_name=Path(args.input).name,
+        html_path=out,
+    )
 
     print()
     print(f"binderkit report -- {record.campaign_id}")
-    print(f"  {len(df)} design(s), score column {score_col!r}, reference model {model.version}")
+    print(
+        f"  {len(df)} design(s), score column {record.score_col!r}, reference model {model.version}"
+    )
     print()
-    for title, section in report.sections:
-        print(f"  {section.verdict.upper():<12} {title}")
+    for title, verdict in result.sections:
+        print(f"  {verdict.upper():<12} {title}")
     print()
-    print(f"  OVERALL: {report.verdict.upper()}")
-    print(f"  wrote {out}")
+    print(f"  OVERALL: {result.verdict.upper()}")
+    for warn in result.warnings:
+        print(f"  note: {warn}")
+    print()
+    for path in result.files:
+        print(f"  wrote {path}")
     print()
     print(
         "  The page is self-contained: no scripts, no external assets, no network. It can "
@@ -621,6 +656,34 @@ def add_parsers(sub: argparse._SubParsersAction) -> None:
         "--outcome-col",
         default=None,
         help="column holding the measured binding outcome, if the assay has returned",
+    )
+    r.add_argument(
+        "--n-generated",
+        type=int,
+        default=None,
+        help="how many designs existed before any filtering",
+    )
+    r.add_argument(
+        "--order-sheet",
+        type=int,
+        default=None,
+        metavar="N",
+        help="also put an order sheet for a budget of N wells in the page",
+    )
+    r.add_argument(
+        "--with-probabilities",
+        action="store_true",
+        help="also put every design's probability of binding in the page",
+    )
+    r.add_argument(
+        "--with-reliability",
+        action="store_true",
+        help="also put the reference curve's reliability diagram in the page",
+    )
+    r.add_argument(
+        "--no-extra-files",
+        action="store_true",
+        help="write only the page, not the CSVs and the plan beside it",
     )
     _add_shared(r)
     r.set_defaults(func=run_report)

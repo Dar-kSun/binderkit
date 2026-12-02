@@ -43,6 +43,7 @@ import numpy as np
 import pandas as pd
 
 from binderkit import calibration as cal
+from binderkit import schema
 
 log = logging.getLogger(__name__)
 
@@ -1049,12 +1050,10 @@ def read_flag_column(df: pd.DataFrame, name: str | None) -> np.ndarray | None:
     s = df[name]
     if s.dtype == bool:
         return s.to_numpy()
-    lowered = s.astype(str).str.strip().str.lower()
-    truthy = {"true", "1", "yes", "y", "t"}
-    falsy = {"false", "0", "no", "n", "f", "", "nan", "none"}
-    if set(lowered.unique()) <= truthy | falsy:
-        return lowered.isin(truthy).to_numpy()
-    return pd.to_numeric(s, errors="coerce").fillna(0).astype(bool).to_numpy()
+    # Anything the column does not state is read as "not ordered": a design
+    # nobody marked was not sent to the assay.
+    flags = schema.read_flags(s)
+    return np.nan_to_num(flags, nan=0.0).astype(bool)
 
 
 def _outcome_column(df: pd.DataFrame, name: str | None) -> np.ndarray | None:
@@ -1068,14 +1067,12 @@ def _outcome_column(df: pd.DataFrame, name: str | None) -> np.ndarray | None:
     s = df[name]
     if s.dtype == bool:
         return s.astype(float).to_numpy()
-    lowered = s.astype(str).str.strip().str.lower()
-    out = np.full(len(s), np.nan)
-    out[lowered.isin({"true", "1", "yes", "y", "t", "bound", "binder"})] = 1.0
-    out[lowered.isin({"false", "0", "no", "n", "f", "not_bound", "non-binder"})] = 0.0
-    if np.isnan(out).all():
-        numeric = pd.to_numeric(s, errors="coerce")
-        out = np.where(numeric.isna(), np.nan, (numeric > 0).astype(float))
-    return out
+    # Anything the column does not state stays NaN, which every consumer of
+    # this function treats as "nobody measured it". `binderkit.schema` holds
+    # the spellings, so `not bound`, `Not-Bound` and `NOT_BOUND` are one
+    # value: before they were, a measured non-binder read as unmeasured and
+    # dropped out of the denominator of the hit rate.
+    return schema.read_flags(s)
 
 
 def analyse(
