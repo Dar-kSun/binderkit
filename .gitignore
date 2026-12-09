@@ -40,3 +40,6 @@ slurm-*.out
 
 # Private, never committed
 .private/
+
+# The released Overath et al. 2025 table (82 MB). See docs/COMPUTE.md.
+final_dataset.csv

@@ -241,18 +241,22 @@
   (<span class="n" data-n="study1.vs_loto_model.diff">+0.034</span> in the
   average's favour,
   <span class="ci">CI <span data-n="study1.vs_loto_model.ci_lo">+0.004</span> to <span data-n="study1.vs_loto_model.ci_hi">+0.063</span></span>).
-  And <strong>the reliability curve inverts where the decision is actually
-  made</strong>: designs predicted at
+  And <strong>the reliability curve is compressed rather than
+  calibrated</strong>: designs predicted at
   <span class="n" data-n="calibration.bin_0.7_0.8.predicted">0.729</span>
   bound only <span class="n down" data-n="calibration.bin_0.7_0.8.observed">28.2%</span>
   of the time
   <span class="ci">(n = <span data-n="calibration.bin_0.7_0.8.n">39</span>, CI <span data-n="calibration.bin_0.7_0.8.obs_lo">16.5%</span> to <span data-n="calibration.bin_0.7_0.8.obs_hi">43.8%</span>)</span>,
-  worse than mid-range predictions. Taking the top twenty by score spends the
-  budget in the least reliable part of the metric.
+  worse than mid-range predictions — though at that sample size, and with its
+  interval overlapping the mid-range bins, one bin does not establish a
+  systematic inversion, and across bins the trend is positive without reaching
+  significance. What the data does carry is compression: predictions spread far
+  wider than the outcomes they predict. Taking the top twenty by score spends
+  the budget in the least reliable part of the metric.
 </p>
 
 <figure>
-  <img src="figures/calibration.png" alt="Reliability curve: predicted probability against observed binder rate, with the curve turning downward above 0.6.">
+  <img src="figures/calibration.png" alt="Reliability curve: predicted probability against observed binder rate, with per-bin counts and confidence intervals. Predictions span a far wider range than the observed outcomes do.">
   <figcaption>
     Look at the right-hand end. A calibrated score would follow the diagonal;
     this one turns back on itself above 0.6. Expected calibration error is

@@ -830,10 +830,22 @@ def make_figures(df: pd.DataFrame, a: dict) -> list[str]:
             )
         ax.set_xlabel("mean predicted probability")
         ax.set_ylabel("observed binder fraction")
+        # The supported claim is **compression**, not inversion. Spearman here
+        # is positive and its p-value does not reach significance over this
+        # many bins, so titling the figure "inverts" would state a conclusion
+        # the figure's own statistics contradict. What the bins do show is
+        # predictions ranging far wider than outcomes, so the title says that
+        # and derives both ranges from the plotted data rather than hardcoding
+        # a claim that can drift away from what is drawn.
+        pred_lo, pred_hi = min(xs), max(xs)
+        obs_lo, obs_hi = min(ys), max(ys)
         ax.set_title(
-            f"Calibration inverts above ~0.5\nSpearman {c['spearman']:+.2f} "
-            f"(p={c['spearman_p']:.2f}); bins with n<5 excluded",
-            fontsize=10,
+            f"Predictions spread wider than outcomes\n"
+            f"predicted {pred_lo:.2f}-{pred_hi:.2f} vs observed "
+            f"{obs_lo:.2f}-{obs_hi:.2f}\n"
+            f"Spearman {c['spearman']:+.2f} (p={c['spearman_p']:.2f}); "
+            f"bins with n<5 excluded; point labels are bin n",
+            fontsize=9,
         )
         ax.legend(fontsize=8, loc="upper left")
         fig.tight_layout()
