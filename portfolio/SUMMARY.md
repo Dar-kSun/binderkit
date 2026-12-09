@@ -25,11 +25,15 @@ stage for no measurable loss. **Training a model on all the score columns is
 worse** than averaging them (+0.034 in the average's favour, CI +0.004 to
 +0.063).
 
-**The reliability curve inverts exactly where decisions are made.** Designs
-predicted at 0.729 bound only **28.2%** of the time, worse than mid-range
-predictions. Expected calibration error is 0.078, which looks respectable and
-conceals this entirely. Taking the top twenty by score spends the whole budget
-in the least trustworthy part of the metric.
+**The reliability curve is compressed, not calibrated.** Predictions range far
+wider than the outcomes they predict. The top bin is the worst of it: designs
+predicted at 0.729 bound only **28.2%** of the time, lower than mid-range
+predictions — though at that bin's sample size, and with its interval
+overlapping the mid-range bins, one bin does not establish a systematic
+inversion, and across bins the trend is positive without reaching significance.
+Compression is what the data carries. Expected calibration error is 0.078, which
+looks respectable and conceals the compression entirely. Taking the top twenty by
+score spends the whole budget in the least trustworthy part of the metric.
 
 ## Interface geometry adds nothing — and I tried hard to break that
 

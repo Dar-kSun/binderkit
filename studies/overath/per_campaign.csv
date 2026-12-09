@@ -1,0 +1,21 @@
+group,n,positives,base_rate,imposed_1_in_11
+Cao et al FGFR2,2123,193,0.09090909090909091,True
+Adaptyv binder comp round 2,175,13,0.07428571428571429,False
+Cao et al EGFR,132,12,0.09090909090909091,True
+Adaptyv binder comp round 1,127,3,0.023622047244094488,False
+Cao et al VirB8,99,9,0.09090909090909091,True
+Cao et al SARS_CoV2_RBD,99,9,0.09090909090909091,True
+pMHC screening SILSY1,96,2,0.020833333333333332,False
+Mdm2 Watson et al,96,55,0.5729166666666666,False
+TrkA Watson et al,95,6,0.06315789473684211,False
+Pdl1 Watson et al,95,12,0.12631578947368421,False
+InsulinR Watson et al,95,18,0.18947368421052632,False
+IL7Ra Watson et al,94,31,0.32978723404255317,False
+Cao et al IL7Ra,77,7,0.09090909090909091,True
+Bennet paper IL2Ra prospective,66,6,0.09090909090909091,True
+Vazquez-Torres et al,49,7,0.14285714285714285,False
+pMHC screening NY1,41,1,0.024390243902439025,False
+Cao et al TrkA,33,3,0.09090909090909091,True
+Bennet paper LTK prospective,33,3,0.09090909090909091,True
+Bennet paper IL10Ra prospective,22,2,0.09090909090909091,True
+Cao et al Insulin receptor,22,2,0.09090909090909091,True

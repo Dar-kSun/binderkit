@@ -162,8 +162,15 @@ scores is worse than their plain average (−0.034, CI −0.063 to −0.004).
 
 ![paired differences](studies/retrospective/figures/paired_differences.png)
 
-Also: the reliability curve **inverts** above 0.6 — designs predicted at 70–80%
-bound only 28% of the time, worse than mid-range predictions.
+Also: the reliability curve is **compressed**, not calibrated — predictions
+range about 0.05–0.73 while observed outcomes move only 0.08–0.48. Within that,
+the highest bin underperformed: designs predicted at 70–80% bound 28% of the
+time, lower than mid-range ones. That single bin is **not** evidence of a
+systematic inversion — across bins the trend is positive (Spearman +0.52,
+p = 0.18, 8 bins), which does not support the stronger claim. Compression is
+what the data carries; the practical consequence, that spending the budget at
+the very top is spending it where the score is least trustworthy, follows from
+the compression alone.
 
 ### Study 2 — does interface geometry add anything?
 
@@ -190,6 +197,58 @@ ipSAE-family confidence is the best single predictor, and pooling features
 across structure predictors does not help. Independent replication on three
 times the data is worth more than a novelty claim, and this repo is not the
 first to ask the question — only the first to ask it of this dataset.
+
+### Study 4 — their dataset, their features: does combining beat one number?
+
+**No. The multi-feature model lost.** Overath released their table, so the two
+descriptors this repo lacked — Rosetta ΔG/ΔSASA and interface shape
+complementarity — could be used directly on 3,669 designs. A small regularised
+model on AF3 features plus both descriptors was fitted out-of-fold and compared
+against plain `ipSAE_min` on the pre-registered endpoint, **precision@20 per
+target**.
+
+| model | split | ΔP@20 vs `ipSAE_min` | 95% CI |
+|---|---|---|---|
+| logistic (L2) | leave-one-campaign-out | −0.013 | [−0.030, +0.003] |
+| logistic (L2) | leave-one-target-out | **−0.020** | **[−0.040, −0.003]** |
+| gradient boosting | leave-one-campaign-out | −0.010 | [−0.047, +0.023] |
+| gradient boosting | leave-one-target-out | −0.023 | [−0.057, +0.007] |
+
+All four lost, under both splits, against both one-number baselines; one is
+distinguishably worse. The models *did* reorder — only 11–14 of the top 20
+survived from the ipSAE ranking — so the reordering was available. It just made
+the twenty worse.
+
+**Why, and this is the useful part.** Overath's best interaction is
+`ipSAE × (ΔG/ΔSASA)`, and ΔG/ΔSASA is **negative for every design**, spanning
+only 1.04 to 4.21 in magnitude. Multiplying by it is close to a monotone
+rescaling, and a monotone function of one score cannot reorder. Measured: median
+**within-target Spearman 0.962** against plain ipSAE, ΔAUROC **+0.0013**
+[−0.009, +0.011].
+
+**But their claim replicates in the terms they made it.** Their endpoint was
+max-F1 at a threshold, not a ranking, and there the combination helps: max-F1
+**0.470 vs 0.440**, +0.030. It acts on where you cut, not on what order things
+are in. "How many should I order" and "which twenty" are different questions,
+and this combination answers only the first.
+
+**The one strongly positive result is a threshold, not a ranking.** The max-F1
+operating point for `ipSAE_min` lands at **0.6350** here, against **0.61**
+reported by Overath and the **0.6347** this repo already ships, chosen a
+different way on different data. Three independent routes, all within 0.025.
+
+**Shape complementarity hurt again**, now distinguishably: precision@20
+−0.033 [−0.073, −0.003]. That is twice, on two datasets.
+
+One caveat constrains all of it: **ten of the twenty campaigns in the release
+have an exactly 1:10 binder ratio** (`n = 11 × positives`, zero remainder),
+covering 74% of the rows. Those base rates were imposed by subsampling, so
+absolute precision@K from this table does not transfer — only the paired
+differences above do.
+
+Full numbers: [`docs/findings.md`](docs/findings.md) and
+[`docs/overath-comparison.md`](docs/overath-comparison.md). Pre-registered
+first: [`docs/plan-v0.3-overath.md`](docs/plan-v0.3-overath.md).
 
 The metric code is validated rather than assumed correct: it reproduces the
 release's published epitope, paratope and atom-contact counts **exactly on all

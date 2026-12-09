@@ -1,0 +1,141 @@
+{
+  "why_it_cannot_reorder": {
+    "ratio_all_negative": true,
+    "abs_ratio_min": 1.04,
+    "abs_ratio_max": 4.21,
+    "abs_ratio_sd": 0.4481645058498222,
+    "abs_ratio_mean": 2.6451158353774873,
+    "rank_agreement_with_ipsae": {
+      "spearman_pooled": 0.9870473937700488,
+      "spearman_p": 0.0,
+      "pearson_pooled": 0.9813235343953318,
+      "within_target_median": 0.9621559956207054,
+      "within_target_min": 0.7549268653172138,
+      "n_targets": 15
+    }
+  },
+  "interaction_vs_ipsae_ranking": {
+    "precision_at_10": {
+      "interaction": 0.4533333333333333,
+      "ipsae": 0.4599999999999999,
+      "difference": -0.006666666666666599,
+      "ci_lo": -0.046666666666666745,
+      "ci_hi": 0.03999999999999998,
+      "excludes_zero": false
+    },
+    "precision_at_20": {
+      "interaction": 0.33333333333333326,
+      "ipsae": 0.3366666666666666,
+      "difference": -0.003333333333333355,
+      "ci_lo": -0.023333333333333317,
+      "ci_hi": 0.016666666666666663,
+      "excludes_zero": false
+    },
+    "precision_at_50": {
+      "interaction": 0.29090909090909095,
+      "ipsae": 0.27090909090909093,
+      "difference": 0.020000000000000018,
+      "ci_lo": -0.0022222222222222365,
+      "ci_hi": 0.05556666666666663,
+      "excludes_zero": false
+    },
+    "auroc_within_target": {
+      "interaction": 0.8164816046241979,
+      "ipsae": 0.8152307787387,
+      "difference": 0.0012508258854979637,
+      "ci_lo": -0.009335436789175913,
+      "ci_hi": 0.01100361669000902,
+      "excludes_zero": false
+    },
+    "top_20_overlap": {
+      "k": 20,
+      "mean_overlap": 15.666666666666666,
+      "n_targets": 15,
+      "per_target": {
+        "EGFR": 15,
+        "FGFR2": 13,
+        "IL10Ra": 20,
+        "IL2Ra": 17,
+        "IL7Ra": 12,
+        "InsulinR": 11,
+        "LTK": 20,
+        "Mdm2": 11,
+        "Pdl1": 13,
+        "SARS_CoV2_RBD": 20,
+        "TrkA": 12,
+        "VirB8": 19,
+        "pMHC_NY1": 19,
+        "pMHC_SILSY1": 15,
+        "sntx": 18
+      }
+    }
+  },
+  "max_f1": {
+    "af3_ipSAE_min": {
+      "f1": 0.4399524375743163,
+      "threshold": 0.635,
+      "precision": 0.41387024608501116,
+      "recall": 0.46954314720812185,
+      "n_flagged": 447
+    },
+    "interaction": {
+      "f1": 0.4700239808153477,
+      "threshold": 1.8192,
+      "precision": 0.44545454545454544,
+      "recall": 0.49746192893401014,
+      "n_flagged": 440
+    },
+    "dG_SASA_ratio_alone": {
+      "f1": 0.3006012024048096,
+      "threshold": 3.08,
+      "precision": 0.24834437086092714,
+      "recall": 0.38071065989847713,
+      "n_flagged": 604
+    },
+    "interface_sc_alone": {
+      "f1": 0.26194398682042835,
+      "threshold": 0.7,
+      "precision": 0.19390243902439025,
+      "recall": 0.4035532994923858,
+      "n_flagged": 820
+    },
+    "interaction_minus_ipsae": 0.030071543241031395
+  },
+  "overath_reported_interaction_threshold": {
+    "threshold": -1.5,
+    "f1": 0.44061650045330913,
+    "precision": 0.3427362482369535,
+    "recall": 0.616751269035533,
+    "n_flagged": 709
+  },
+  "threshold_convergence": {
+    "overath_reported": 0.61,
+    "binderkit_shipped": 0.6347,
+    "measured_here": 0.635,
+    "spread": 0.025000000000000022
+  },
+  "shape_complementarity": {
+    "precision_at_20": {
+      "product": 0.30333333333333334,
+      "ipsae": 0.3366666666666666,
+      "difference": -0.03333333333333327,
+      "ci_lo": -0.07333333333333325,
+      "ci_hi": -0.0033333333333332993,
+      "excludes_zero": true
+    },
+    "auroc_within_target": {
+      "product": 0.8062502918836015,
+      "ipsae": 0.8152307787387,
+      "difference": -0.008980486855098446,
+      "ci_lo": -0.020261726947088127,
+      "ci_hi": 0.0014877733410738698,
+      "excludes_zero": false
+    },
+    "prior_result_on_binderkit_data": {
+      "ap_before": 0.582,
+      "ap_after": 0.521,
+      "delta": -0.061,
+      "note": "replicated here on 3,669 designs rather than 1,320"
+    }
+  }
+}

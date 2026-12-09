@@ -1,0 +1,2185 @@
+{
+  "plan": "docs/plan-v0.3-overath.md",
+  "dataset": {
+    "n_labelled": 3669,
+    "n_unlabelled_dropped": 7,
+    "n_binders": 394,
+    "base_rate": 0.10738620877623331,
+    "n_targets": 15,
+    "n_campaigns": 20,
+    "imposed_1_in_11": {
+      "n_campaigns": 10,
+      "n_rows": 2706,
+      "fraction_of_rows": 0.7375306623058054,
+      "campaigns": [
+        "Cao et al FGFR2",
+        "Cao et al EGFR",
+        "Cao et al VirB8",
+        "Cao et al SARS_CoV2_RBD",
+        "Cao et al IL7Ra",
+        "Bennet paper IL2Ra prospective",
+        "Cao et al TrkA",
+        "Bennet paper LTK prospective",
+        "Bennet paper IL10Ra prospective",
+        "Cao et al Insulin receptor"
+      ]
+    }
+  },
+  "split_geometry": {
+    "campaigns_spanning_multiple_targets": {},
+    "targets_spanning_multiple_campaigns": {
+      "EGFR": 3,
+      "IL7Ra": 2,
+      "InsulinR": 2,
+      "TrkA": 2
+    }
+  },
+  "descriptor_coverage": [
+    {
+      "descriptor": "interface_dG",
+      "source": "input",
+      "column": "input_rosetta_interface_dG",
+      "present": true,
+      "non_null": 3669
+    },
+    {
+      "descriptor": "interface_dG",
+      "source": "af2",
+      "column": "af2_rosetta_interface_dG",
+      "present": true,
+      "non_null": 3667
+    },
+    {
+      "descriptor": "interface_dG",
+      "source": "colab",
+      "column": "colab_rosetta_interface_dG",
+      "present": true,
+      "non_null": 3669
+    },
+    {
+      "descriptor": "interface_dG",
+      "source": "boltz1",
+      "column": "boltz1_rosetta_interface_dG",
+      "present": true,
+      "non_null": 3669
+    },
+    {
+      "descriptor": "interface_dG",
+      "source": "af3",
+      "column": "af3_rosetta_interface_dG",
+      "present": true,
+      "non_null": 3669
+    },
+    {
+      "descriptor": "interface_dSASA",
+      "source": "input",
+      "column": "input_rosetta_interface_dSASA",
+      "present": true,
+      "non_null": 3669
+    },
+    {
+      "descriptor": "interface_dSASA",
+      "source": "af2",
+      "column": "af2_rosetta_interface_dSASA",
+      "present": true,
+      "non_null": 3667
+    },
+    {
+      "descriptor": "interface_dSASA",
+      "source": "colab",
+      "column": "colab_rosetta_interface_dSASA",
+      "present": true,
+      "non_null": 3669
+    },
+    {
+      "descriptor": "interface_dSASA",
+      "source": "boltz1",
+      "column": "boltz1_rosetta_interface_dSASA",
+      "present": true,
+      "non_null": 3669
+    },
+    {
+      "descriptor": "interface_dSASA",
+      "source": "af3",
+      "column": "af3_rosetta_interface_dSASA",
+      "present": true,
+      "non_null": 3669
+    },
+    {
+      "descriptor": "dG_SASA_ratio",
+      "source": "input",
+      "column": "input_rosetta_interface_dG_SASA_ratio",
+      "present": true,
+      "non_null": 3669
+    },
+    {
+      "descriptor": "dG_SASA_ratio",
+      "source": "af2",
+      "column": "af2_rosetta_interface_dG_SASA_ratio",
+      "present": true,
+      "non_null": 3667
+    },
+    {
+      "descriptor": "dG_SASA_ratio",
+      "source": "colab",
+      "column": "colab_rosetta_interface_dG_SASA_ratio",
+      "present": true,
+      "non_null": 3669
+    },
+    {
+      "descriptor": "dG_SASA_ratio",
+      "source": "boltz1",
+      "column": "boltz1_rosetta_interface_dG_SASA_ratio",
+      "present": true,
+      "non_null": 3669
+    },
+    {
+      "descriptor": "dG_SASA_ratio",
+      "source": "af3",
+      "column": "af3_rosetta_interface_dG_SASA_ratio",
+      "present": true,
+      "non_null": 3669
+    },
+    {
+      "descriptor": "interface_sc",
+      "source": "input",
+      "column": "input_rosetta_interface_sc",
+      "present": true,
+      "non_null": 3669
+    },
+    {
+      "descriptor": "interface_sc",
+      "source": "af2",
+      "column": "af2_rosetta_interface_sc",
+      "present": true,
+      "non_null": 3667
+    },
+    {
+      "descriptor": "interface_sc",
+      "source": "colab",
+      "column": "colab_rosetta_interface_sc",
+      "present": true,
+      "non_null": 3669
+    },
+    {
+      "descriptor": "interface_sc",
+      "source": "boltz1",
+      "column": "boltz1_rosetta_interface_sc",
+      "present": true,
+      "non_null": 3669
+    },
+    {
+      "descriptor": "interface_sc",
+      "source": "af3",
+      "column": "af3_rosetta_interface_sc",
+      "present": true,
+      "non_null": 3669
+    }
+  ],
+  "n_models_tried": 2,
+  "noise_floor_between_reference_scores": {
+    "precision_at_k": {
+      "10": {
+        "stat_a": 0.43333333333333335,
+        "stat_b": 0.4599999999999999,
+        "difference": -0.02666666666666656,
+        "ci_lo": -0.08666666666666661,
+        "ci_hi": 0.03999999999999998,
+        "sign_consistency": 0.768,
+        "excludes_zero": false,
+        "n_replicates": 2000
+      },
+      "20": {
+        "stat_a": 0.3366666666666666,
+        "stat_b": 0.3366666666666666,
+        "difference": 0.0,
+        "ci_lo": -0.036666666666666625,
+        "ci_hi": 0.03333333333333327,
+        "sign_consistency": 0.0,
+        "excludes_zero": false,
+        "n_replicates": 2000
+      },
+      "50": {
+        "stat_a": 0.28545454545454546,
+        "stat_b": 0.27090909090909093,
+        "difference": 0.014545454545454528,
+        "ci_lo": -0.003645454545454566,
+        "ci_hi": 0.040000000000000036,
+        "sign_consistency": 0.9055,
+        "excludes_zero": false,
+        "n_replicates": 2000
+      }
+    },
+    "auroc_within_target": {
+      "stat_a": 0.7865451583366762,
+      "stat_b": 0.8152307787387,
+      "difference": -0.028685620402023826,
+      "ci_lo": -0.08892671670802484,
+      "ci_hi": 0.01657457885022144,
+      "excludes_zero": false
+    }
+  },
+  "references": {
+    "consensus_ipsae": {
+      "name": "consensus_ipsae",
+      "precision_at_k": {
+        "10": {
+          "precision": 0.43333333333333335,
+          "expected_binders": 4.333333333333334,
+          "n_targets": 15,
+          "per_target": {
+            "EGFR": {
+              "hits": 6,
+              "precision": 0.6,
+              "n": 434
+            },
+            "FGFR2": {
+              "hits": 8,
+              "precision": 0.8,
+              "n": 2123
+            },
+            "IL10Ra": {
+              "hits": 0,
+              "precision": 0.0,
+              "n": 22
+            },
+            "IL2Ra": {
+              "hits": 5,
+              "precision": 0.5,
+              "n": 66
+            },
+            "IL7Ra": {
+              "hits": 6,
+              "precision": 0.6,
+              "n": 171
+            },
+            "InsulinR": {
+              "hits": 4,
+              "precision": 0.4,
+              "n": 117
+            },
+            "LTK": {
+              "hits": 2,
+              "precision": 0.2,
+              "n": 33
+            },
+            "Mdm2": {
+              "hits": 8,
+              "precision": 0.8,
+              "n": 96
+            },
+            "Pdl1": {
+              "hits": 5,
+              "precision": 0.5,
+              "n": 95
+            },
+            "SARS_CoV2_RBD": {
+              "hits": 5,
+              "precision": 0.5,
+              "n": 99
+            },
+            "TrkA": {
+              "hits": 3,
+              "precision": 0.3,
+              "n": 128
+            },
+            "VirB8": {
+              "hits": 4,
+              "precision": 0.4,
+              "n": 99
+            },
+            "pMHC_NY1": {
+              "hits": 1,
+              "precision": 0.1,
+              "n": 41
+            },
+            "pMHC_SILSY1": {
+              "hits": 2,
+              "precision": 0.2,
+              "n": 96
+            },
+            "sntx": {
+              "hits": 6,
+              "precision": 0.6,
+              "n": 49
+            }
+          }
+        },
+        "20": {
+          "precision": 0.3366666666666666,
+          "expected_binders": 6.7333333333333325,
+          "n_targets": 15,
+          "per_target": {
+            "EGFR": {
+              "hits": 9,
+              "precision": 0.45,
+              "n": 434
+            },
+            "FGFR2": {
+              "hits": 16,
+              "precision": 0.8,
+              "n": 2123
+            },
+            "IL10Ra": {
+              "hits": 1,
+              "precision": 0.05,
+              "n": 22
+            },
+            "IL2Ra": {
+              "hits": 6,
+              "precision": 0.3,
+              "n": 66
+            },
+            "IL7Ra": {
+              "hits": 12,
+              "precision": 0.6,
+              "n": 171
+            },
+            "InsulinR": {
+              "hits": 5,
+              "precision": 0.25,
+              "n": 117
+            },
+            "LTK": {
+              "hits": 3,
+              "precision": 0.15,
+              "n": 33
+            },
+            "Mdm2": {
+              "hits": 16,
+              "precision": 0.8,
+              "n": 96
+            },
+            "Pdl1": {
+              "hits": 6,
+              "precision": 0.3,
+              "n": 95
+            },
+            "SARS_CoV2_RBD": {
+              "hits": 7,
+              "precision": 0.35,
+              "n": 99
+            },
+            "TrkA": {
+              "hits": 5,
+              "precision": 0.25,
+              "n": 128
+            },
+            "VirB8": {
+              "hits": 6,
+              "precision": 0.3,
+              "n": 99
+            },
+            "pMHC_NY1": {
+              "hits": 1,
+              "precision": 0.05,
+              "n": 41
+            },
+            "pMHC_SILSY1": {
+              "hits": 2,
+              "precision": 0.1,
+              "n": 96
+            },
+            "sntx": {
+              "hits": 6,
+              "precision": 0.3,
+              "n": 49
+            }
+          }
+        },
+        "50": {
+          "precision": 0.28545454545454546,
+          "expected_binders": 14.272727272727273,
+          "n_targets": 11,
+          "per_target": {
+            "EGFR": {
+              "hits": 14,
+              "precision": 0.28,
+              "n": 434
+            },
+            "FGFR2": {
+              "hits": 35,
+              "precision": 0.7,
+              "n": 2123
+            },
+            "IL2Ra": {
+              "hits": 6,
+              "precision": 0.12,
+              "n": 66
+            },
+            "IL7Ra": {
+              "hits": 22,
+              "precision": 0.44,
+              "n": 171
+            },
+            "InsulinR": {
+              "hits": 14,
+              "precision": 0.28,
+              "n": 117
+            },
+            "Mdm2": {
+              "hits": 32,
+              "precision": 0.64,
+              "n": 96
+            },
+            "Pdl1": {
+              "hits": 10,
+              "precision": 0.2,
+              "n": 95
+            },
+            "SARS_CoV2_RBD": {
+              "hits": 7,
+              "precision": 0.14,
+              "n": 99
+            },
+            "TrkA": {
+              "hits": 8,
+              "precision": 0.16,
+              "n": 128
+            },
+            "VirB8": {
+              "hits": 7,
+              "precision": 0.14,
+              "n": 99
+            },
+            "pMHC_SILSY1": {
+              "hits": 2,
+              "precision": 0.04,
+              "n": 96
+            }
+          }
+        }
+      },
+      "secondary": {
+        "auroc_within_target": 0.7865451583366762,
+        "ap_within_target": 0.4766713138598545,
+        "ap_pooled": 0.34600114366292495,
+        "ap_floor_pooled": 0.10738620877623331
+      }
+    },
+    "af3_ipSAE_min": {
+      "name": "af3_ipSAE_min",
+      "precision_at_k": {
+        "10": {
+          "precision": 0.4599999999999999,
+          "expected_binders": 4.599999999999999,
+          "n_targets": 15,
+          "per_target": {
+            "EGFR": {
+              "hits": 3,
+              "precision": 0.3,
+              "n": 434
+            },
+            "FGFR2": {
+              "hits": 10,
+              "precision": 1.0,
+              "n": 2123
+            },
+            "IL10Ra": {
+              "hits": 1,
+              "precision": 0.1,
+              "n": 22
+            },
+            "IL2Ra": {
+              "hits": 6,
+              "precision": 0.6,
+              "n": 66
+            },
+            "IL7Ra": {
+              "hits": 6,
+              "precision": 0.6,
+              "n": 171
+            },
+            "InsulinR": {
+              "hits": 5,
+              "precision": 0.5,
+              "n": 117
+            },
+            "LTK": {
+              "hits": 3,
+              "precision": 0.3,
+              "n": 33
+            },
+            "Mdm2": {
+              "hits": 7,
+              "precision": 0.7,
+              "n": 96
+            },
+            "Pdl1": {
+              "hits": 6,
+              "precision": 0.6,
+              "n": 95
+            },
+            "SARS_CoV2_RBD": {
+              "hits": 7,
+              "precision": 0.7,
+              "n": 99
+            },
+            "TrkA": {
+              "hits": 3,
+              "precision": 0.3,
+              "n": 128
+            },
+            "VirB8": {
+              "hits": 4,
+              "precision": 0.4,
+              "n": 99
+            },
+            "pMHC_NY1": {
+              "hits": 1,
+              "precision": 0.1,
+              "n": 41
+            },
+            "pMHC_SILSY1": {
+              "hits": 1,
+              "precision": 0.1,
+              "n": 96
+            },
+            "sntx": {
+              "hits": 6,
+              "precision": 0.6,
+              "n": 49
+            }
+          }
+        },
+        "20": {
+          "precision": 0.3366666666666666,
+          "expected_binders": 6.7333333333333325,
+          "n_targets": 15,
+          "per_target": {
+            "EGFR": {
+              "hits": 7,
+              "precision": 0.35,
+              "n": 434
+            },
+            "FGFR2": {
+              "hits": 16,
+              "precision": 0.8,
+              "n": 2123
+            },
+            "IL10Ra": {
+              "hits": 2,
+              "precision": 0.1,
+              "n": 22
+            },
+            "IL2Ra": {
+              "hits": 6,
+              "precision": 0.3,
+              "n": 66
+            },
+            "IL7Ra": {
+              "hits": 11,
+              "precision": 0.55,
+              "n": 171
+            },
+            "InsulinR": {
+              "hits": 7,
+              "precision": 0.35,
+              "n": 117
+            },
+            "LTK": {
+              "hits": 3,
+              "precision": 0.15,
+              "n": 33
+            },
+            "Mdm2": {
+              "hits": 14,
+              "precision": 0.7,
+              "n": 96
+            },
+            "Pdl1": {
+              "hits": 9,
+              "precision": 0.45,
+              "n": 95
+            },
+            "SARS_CoV2_RBD": {
+              "hits": 7,
+              "precision": 0.35,
+              "n": 99
+            },
+            "TrkA": {
+              "hits": 4,
+              "precision": 0.2,
+              "n": 128
+            },
+            "VirB8": {
+              "hits": 6,
+              "precision": 0.3,
+              "n": 99
+            },
+            "pMHC_NY1": {
+              "hits": 1,
+              "precision": 0.05,
+              "n": 41
+            },
+            "pMHC_SILSY1": {
+              "hits": 1,
+              "precision": 0.05,
+              "n": 96
+            },
+            "sntx": {
+              "hits": 7,
+              "precision": 0.35,
+              "n": 49
+            }
+          }
+        },
+        "50": {
+          "precision": 0.27090909090909093,
+          "expected_binders": 13.545454545454547,
+          "n_targets": 11,
+          "per_target": {
+            "EGFR": {
+              "hits": 14,
+              "precision": 0.28,
+              "n": 434
+            },
+            "FGFR2": {
+              "hits": 29,
+              "precision": 0.58,
+              "n": 2123
+            },
+            "IL2Ra": {
+              "hits": 6,
+              "precision": 0.12,
+              "n": 66
+            },
+            "IL7Ra": {
+              "hits": 22,
+              "precision": 0.44,
+              "n": 171
+            },
+            "InsulinR": {
+              "hits": 13,
+              "precision": 0.26,
+              "n": 117
+            },
+            "Mdm2": {
+              "hits": 31,
+              "precision": 0.62,
+              "n": 96
+            },
+            "Pdl1": {
+              "hits": 11,
+              "precision": 0.22,
+              "n": 95
+            },
+            "SARS_CoV2_RBD": {
+              "hits": 7,
+              "precision": 0.14,
+              "n": 99
+            },
+            "TrkA": {
+              "hits": 6,
+              "precision": 0.12,
+              "n": 128
+            },
+            "VirB8": {
+              "hits": 8,
+              "precision": 0.16,
+              "n": 99
+            },
+            "pMHC_SILSY1": {
+              "hits": 2,
+              "precision": 0.04,
+              "n": 96
+            }
+          }
+        }
+      },
+      "secondary": {
+        "auroc_within_target": 0.8152307787387,
+        "ap_within_target": 0.5126720792372995,
+        "ap_pooled": 0.3496901262694749,
+        "ap_floor_pooled": 0.10738620877623331
+      }
+    }
+  },
+  "models": {
+    "logistic_l2__LOCO": {
+      "name": "logistic_l2__LOCO",
+      "precision_at_k": {
+        "10": {
+          "precision": 0.4333333333333333,
+          "expected_binders": 4.333333333333333,
+          "n_targets": 15,
+          "per_target": {
+            "EGFR": {
+              "hits": 7,
+              "precision": 0.7,
+              "n": 434
+            },
+            "FGFR2": {
+              "hits": 9,
+              "precision": 0.9,
+              "n": 2123
+            },
+            "IL10Ra": {
+              "hits": 0,
+              "precision": 0.0,
+              "n": 22
+            },
+            "IL2Ra": {
+              "hits": 6,
+              "precision": 0.6,
+              "n": 66
+            },
+            "IL7Ra": {
+              "hits": 6,
+              "precision": 0.6,
+              "n": 171
+            },
+            "InsulinR": {
+              "hits": 5,
+              "precision": 0.5,
+              "n": 117
+            },
+            "LTK": {
+              "hits": 3,
+              "precision": 0.3,
+              "n": 33
+            },
+            "Mdm2": {
+              "hits": 5,
+              "precision": 0.5,
+              "n": 96
+            },
+            "Pdl1": {
+              "hits": 6,
+              "precision": 0.6,
+              "n": 95
+            },
+            "SARS_CoV2_RBD": {
+              "hits": 7,
+              "precision": 0.7,
+              "n": 99
+            },
+            "TrkA": {
+              "hits": 1,
+              "precision": 0.1,
+              "n": 128
+            },
+            "VirB8": {
+              "hits": 3,
+              "precision": 0.3,
+              "n": 99
+            },
+            "pMHC_NY1": {
+              "hits": 1,
+              "precision": 0.1,
+              "n": 41
+            },
+            "pMHC_SILSY1": {
+              "hits": 0,
+              "precision": 0.0,
+              "n": 96
+            },
+            "sntx": {
+              "hits": 6,
+              "precision": 0.6,
+              "n": 49
+            }
+          }
+        },
+        "20": {
+          "precision": 0.3233333333333333,
+          "expected_binders": 6.466666666666666,
+          "n_targets": 15,
+          "per_target": {
+            "EGFR": {
+              "hits": 7,
+              "precision": 0.35,
+              "n": 434
+            },
+            "FGFR2": {
+              "hits": 17,
+              "precision": 0.85,
+              "n": 2123
+            },
+            "IL10Ra": {
+              "hits": 2,
+              "precision": 0.1,
+              "n": 22
+            },
+            "IL2Ra": {
+              "hits": 6,
+              "precision": 0.3,
+              "n": 66
+            },
+            "IL7Ra": {
+              "hits": 11,
+              "precision": 0.55,
+              "n": 171
+            },
+            "InsulinR": {
+              "hits": 7,
+              "precision": 0.35,
+              "n": 117
+            },
+            "LTK": {
+              "hits": 3,
+              "precision": 0.15,
+              "n": 33
+            },
+            "Mdm2": {
+              "hits": 12,
+              "precision": 0.6,
+              "n": 96
+            },
+            "Pdl1": {
+              "hits": 8,
+              "precision": 0.4,
+              "n": 95
+            },
+            "SARS_CoV2_RBD": {
+              "hits": 7,
+              "precision": 0.35,
+              "n": 99
+            },
+            "TrkA": {
+              "hits": 3,
+              "precision": 0.15,
+              "n": 128
+            },
+            "VirB8": {
+              "hits": 5,
+              "precision": 0.25,
+              "n": 99
+            },
+            "pMHC_NY1": {
+              "hits": 1,
+              "precision": 0.05,
+              "n": 41
+            },
+            "pMHC_SILSY1": {
+              "hits": 1,
+              "precision": 0.05,
+              "n": 96
+            },
+            "sntx": {
+              "hits": 7,
+              "precision": 0.35,
+              "n": 49
+            }
+          }
+        },
+        "50": {
+          "precision": 0.28363636363636363,
+          "expected_binders": 14.181818181818182,
+          "n_targets": 11,
+          "per_target": {
+            "EGFR": {
+              "hits": 11,
+              "precision": 0.22,
+              "n": 434
+            },
+            "FGFR2": {
+              "hits": 37,
+              "precision": 0.74,
+              "n": 2123
+            },
+            "IL2Ra": {
+              "hits": 6,
+              "precision": 0.12,
+              "n": 66
+            },
+            "IL7Ra": {
+              "hits": 23,
+              "precision": 0.46,
+              "n": 171
+            },
+            "InsulinR": {
+              "hits": 16,
+              "precision": 0.32,
+              "n": 117
+            },
+            "Mdm2": {
+              "hits": 31,
+              "precision": 0.62,
+              "n": 96
+            },
+            "Pdl1": {
+              "hits": 11,
+              "precision": 0.22,
+              "n": 95
+            },
+            "SARS_CoV2_RBD": {
+              "hits": 7,
+              "precision": 0.14,
+              "n": 99
+            },
+            "TrkA": {
+              "hits": 5,
+              "precision": 0.1,
+              "n": 128
+            },
+            "VirB8": {
+              "hits": 7,
+              "precision": 0.14,
+              "n": 99
+            },
+            "pMHC_SILSY1": {
+              "hits": 2,
+              "precision": 0.04,
+              "n": 96
+            }
+          }
+        }
+      },
+      "secondary": {
+        "auroc_within_target": 0.7846351218365555,
+        "ap_within_target": 0.4727070098068452,
+        "ap_pooled": 0.37762985902152085,
+        "ap_floor_pooled": 0.10738620877623331
+      },
+      "n_scored": 3669,
+      "n_unscored": 0,
+      "vs": {
+        "consensus_ipsae": {
+          "precision_at_k": {
+            "10": {
+              "stat_a": 0.4333333333333333,
+              "stat_b": 0.43333333333333335,
+              "difference": -5.551115123125783e-17,
+              "ci_lo": -0.06666666666666682,
+              "ci_hi": 0.06000000000000005,
+              "sign_consistency": 0.4935,
+              "excludes_zero": false,
+              "n_replicates": 2000
+            },
+            "20": {
+              "stat_a": 0.3233333333333333,
+              "stat_b": 0.3366666666666666,
+              "difference": -0.013333333333333308,
+              "ci_lo": -0.053333333333333344,
+              "ci_hi": 0.026666666666666616,
+              "sign_consistency": 0.705,
+              "excludes_zero": false,
+              "n_replicates": 2000
+            },
+            "50": {
+              "stat_a": 0.28363636363636363,
+              "stat_b": 0.28545454545454546,
+              "difference": -0.0018181818181818299,
+              "ci_lo": -0.0222291666666667,
+              "ci_hi": 0.017151785714285647,
+              "sign_consistency": 0.534,
+              "excludes_zero": false,
+              "n_replicates": 2000
+            }
+          },
+          "auroc_within_target": {
+            "stat_a": 0.7846351218365555,
+            "stat_b": 0.7865451583366762,
+            "difference": -0.001910036500120671,
+            "ci_lo": -0.04355761397839408,
+            "ci_hi": 0.041727586550128024,
+            "excludes_zero": false
+          }
+        },
+        "af3_ipSAE_min": {
+          "precision_at_k": {
+            "10": {
+              "stat_a": 0.4333333333333333,
+              "stat_b": 0.4599999999999999,
+              "difference": -0.026666666666666616,
+              "ci_lo": -0.08000000000000018,
+              "ci_hi": 0.04666666666666669,
+              "sign_consistency": 0.7885,
+              "excludes_zero": false,
+              "n_replicates": 2000
+            },
+            "20": {
+              "stat_a": 0.3233333333333333,
+              "stat_b": 0.3366666666666666,
+              "difference": -0.013333333333333308,
+              "ci_lo": -0.030083333333333406,
+              "ci_hi": 0.003333333333333355,
+              "sign_consistency": 0.918,
+              "excludes_zero": false,
+              "n_replicates": 2000
+            },
+            "50": {
+              "stat_a": 0.28363636363636363,
+              "stat_b": 0.27090909090909093,
+              "difference": 0.012727272727272698,
+              "ci_lo": -0.015000000000000013,
+              "ci_hi": 0.052000000000000046,
+              "sign_consistency": 0.7405,
+              "excludes_zero": false,
+              "n_replicates": 2000
+            }
+          },
+          "auroc_within_target": {
+            "stat_a": 0.7846351218365555,
+            "stat_b": 0.8152307787387,
+            "difference": -0.030595656902144497,
+            "ci_lo": -0.05649053412423742,
+            "ci_hi": -0.00993342976451685,
+            "excludes_zero": true
+          }
+        }
+      },
+      "overlap": {
+        "consensus_ipsae": {
+          "k": 20,
+          "mean_overlap": 12.266666666666667,
+          "n_targets": 15,
+          "per_target": {
+            "EGFR": 8,
+            "FGFR2": 9,
+            "IL10Ra": 18,
+            "IL2Ra": 13,
+            "IL7Ra": 10,
+            "InsulinR": 10,
+            "LTK": 16,
+            "Mdm2": 6,
+            "Pdl1": 12,
+            "SARS_CoV2_RBD": 17,
+            "TrkA": 11,
+            "VirB8": 13,
+            "pMHC_NY1": 17,
+            "pMHC_SILSY1": 8,
+            "sntx": 16
+          }
+        },
+        "af3_ipSAE_min": {
+          "k": 20,
+          "mean_overlap": 13.733333333333333,
+          "n_targets": 15,
+          "per_target": {
+            "EGFR": 12,
+            "FGFR2": 12,
+            "IL10Ra": 19,
+            "IL2Ra": 16,
+            "IL7Ra": 11,
+            "InsulinR": 10,
+            "LTK": 13,
+            "Mdm2": 8,
+            "Pdl1": 13,
+            "SARS_CoV2_RBD": 15,
+            "TrkA": 11,
+            "VirB8": 14,
+            "pMHC_NY1": 19,
+            "pMHC_SILSY1": 15,
+            "sntx": 18
+          }
+        }
+      }
+    },
+    "gradient_boosting__LOCO": {
+      "name": "gradient_boosting__LOCO",
+      "precision_at_k": {
+        "10": {
+          "precision": 0.35333333333333333,
+          "expected_binders": 3.533333333333333,
+          "n_targets": 15,
+          "per_target": {
+            "EGFR": {
+              "hits": 5,
+              "precision": 0.5,
+              "n": 434
+            },
+            "FGFR2": {
+              "hits": 7,
+              "precision": 0.7,
+              "n": 2123
+            },
+            "IL10Ra": {
+              "hits": 0,
+              "precision": 0.0,
+              "n": 22
+            },
+            "IL2Ra": {
+              "hits": 6,
+              "precision": 0.6,
+              "n": 66
+            },
+            "IL7Ra": {
+              "hits": 3,
+              "precision": 0.3,
+              "n": 171
+            },
+            "InsulinR": {
+              "hits": 3,
+              "precision": 0.3,
+              "n": 117
+            },
+            "LTK": {
+              "hits": 3,
+              "precision": 0.3,
+              "n": 33
+            },
+            "Mdm2": {
+              "hits": 5,
+              "precision": 0.5,
+              "n": 96
+            },
+            "Pdl1": {
+              "hits": 7,
+              "precision": 0.7,
+              "n": 95
+            },
+            "SARS_CoV2_RBD": {
+              "hits": 6,
+              "precision": 0.6,
+              "n": 99
+            },
+            "TrkA": {
+              "hits": 2,
+              "precision": 0.2,
+              "n": 128
+            },
+            "VirB8": {
+              "hits": 4,
+              "precision": 0.4,
+              "n": 99
+            },
+            "pMHC_NY1": {
+              "hits": 0,
+              "precision": 0.0,
+              "n": 41
+            },
+            "pMHC_SILSY1": {
+              "hits": 0,
+              "precision": 0.0,
+              "n": 96
+            },
+            "sntx": {
+              "hits": 2,
+              "precision": 0.2,
+              "n": 49
+            }
+          }
+        },
+        "20": {
+          "precision": 0.3266666666666666,
+          "expected_binders": 6.533333333333332,
+          "n_targets": 15,
+          "per_target": {
+            "EGFR": {
+              "hits": 8,
+              "precision": 0.4,
+              "n": 434
+            },
+            "FGFR2": {
+              "hits": 14,
+              "precision": 0.7,
+              "n": 2123
+            },
+            "IL10Ra": {
+              "hits": 2,
+              "precision": 0.1,
+              "n": 22
+            },
+            "IL2Ra": {
+              "hits": 6,
+              "precision": 0.3,
+              "n": 66
+            },
+            "IL7Ra": {
+              "hits": 10,
+              "precision": 0.5,
+              "n": 171
+            },
+            "InsulinR": {
+              "hits": 9,
+              "precision": 0.45,
+              "n": 117
+            },
+            "LTK": {
+              "hits": 3,
+              "precision": 0.15,
+              "n": 33
+            },
+            "Mdm2": {
+              "hits": 12,
+              "precision": 0.6,
+              "n": 96
+            },
+            "Pdl1": {
+              "hits": 10,
+              "precision": 0.5,
+              "n": 95
+            },
+            "SARS_CoV2_RBD": {
+              "hits": 7,
+              "precision": 0.35,
+              "n": 99
+            },
+            "TrkA": {
+              "hits": 3,
+              "precision": 0.15,
+              "n": 128
+            },
+            "VirB8": {
+              "hits": 7,
+              "precision": 0.35,
+              "n": 99
+            },
+            "pMHC_NY1": {
+              "hits": 1,
+              "precision": 0.05,
+              "n": 41
+            },
+            "pMHC_SILSY1": {
+              "hits": 2,
+              "precision": 0.1,
+              "n": 96
+            },
+            "sntx": {
+              "hits": 4,
+              "precision": 0.2,
+              "n": 49
+            }
+          }
+        },
+        "50": {
+          "precision": 0.27636363636363637,
+          "expected_binders": 13.818181818181818,
+          "n_targets": 11,
+          "per_target": {
+            "EGFR": {
+              "hits": 12,
+              "precision": 0.24,
+              "n": 434
+            },
+            "FGFR2": {
+              "hits": 28,
+              "precision": 0.56,
+              "n": 2123
+            },
+            "IL2Ra": {
+              "hits": 6,
+              "precision": 0.12,
+              "n": 66
+            },
+            "IL7Ra": {
+              "hits": 23,
+              "precision": 0.46,
+              "n": 171
+            },
+            "InsulinR": {
+              "hits": 17,
+              "precision": 0.34,
+              "n": 117
+            },
+            "Mdm2": {
+              "hits": 32,
+              "precision": 0.64,
+              "n": 96
+            },
+            "Pdl1": {
+              "hits": 12,
+              "precision": 0.24,
+              "n": 95
+            },
+            "SARS_CoV2_RBD": {
+              "hits": 8,
+              "precision": 0.16,
+              "n": 99
+            },
+            "TrkA": {
+              "hits": 5,
+              "precision": 0.1,
+              "n": 128
+            },
+            "VirB8": {
+              "hits": 7,
+              "precision": 0.14,
+              "n": 99
+            },
+            "pMHC_SILSY1": {
+              "hits": 2,
+              "precision": 0.04,
+              "n": 96
+            }
+          }
+        }
+      },
+      "secondary": {
+        "auroc_within_target": 0.7555888491033124,
+        "ap_within_target": 0.3883767093141374,
+        "ap_pooled": 0.3217951821800761,
+        "ap_floor_pooled": 0.10738620877623331
+      },
+      "n_scored": 3669,
+      "n_unscored": 0,
+      "vs": {
+        "consensus_ipsae": {
+          "precision_at_k": {
+            "10": {
+              "stat_a": 0.35333333333333333,
+              "stat_b": 0.43333333333333335,
+              "difference": -0.08000000000000002,
+              "ci_lo": -0.15999999999999998,
+              "ci_hi": 0.006666666666666654,
+              "sign_consistency": 0.9675,
+              "excludes_zero": false,
+              "n_replicates": 2000
+            },
+            "20": {
+              "stat_a": 0.3266666666666666,
+              "stat_b": 0.3366666666666666,
+              "difference": -0.010000000000000009,
+              "ci_lo": -0.06,
+              "ci_hi": 0.046666666666666634,
+              "sign_consistency": 0.621,
+              "excludes_zero": false,
+              "n_replicates": 2000
+            },
+            "50": {
+              "stat_a": 0.27636363636363637,
+              "stat_b": 0.28545454545454546,
+              "difference": -0.009090909090909094,
+              "ci_lo": -0.04286904761904769,
+              "ci_hi": 0.01799999999999996,
+              "sign_consistency": 0.6785,
+              "excludes_zero": false,
+              "n_replicates": 2000
+            }
+          },
+          "auroc_within_target": {
+            "stat_a": 0.7555888491033124,
+            "stat_b": 0.7865451583366762,
+            "difference": -0.030956309233363788,
+            "ci_lo": -0.10220579714593524,
+            "ci_hi": 0.03919696024486205,
+            "excludes_zero": false
+          }
+        },
+        "af3_ipSAE_min": {
+          "precision_at_k": {
+            "10": {
+              "stat_a": 0.35333333333333333,
+              "stat_b": 0.4599999999999999,
+              "difference": -0.10666666666666658,
+              "ci_lo": -0.18666666666666648,
+              "ci_hi": -0.026666666666666616,
+              "sign_consistency": 0.9945,
+              "excludes_zero": true,
+              "n_replicates": 2000
+            },
+            "20": {
+              "stat_a": 0.3266666666666666,
+              "stat_b": 0.3366666666666666,
+              "difference": -0.010000000000000009,
+              "ci_lo": -0.04666666666666647,
+              "ci_hi": 0.023333333333333317,
+              "sign_consistency": 0.6895,
+              "excludes_zero": false,
+              "n_replicates": 2000
+            },
+            "50": {
+              "stat_a": 0.27636363636363637,
+              "stat_b": 0.27090909090909093,
+              "difference": 0.005454545454545434,
+              "ci_lo": -0.01200769230769229,
+              "ci_hi": 0.024999999999999967,
+              "sign_consistency": 0.697,
+              "excludes_zero": false,
+              "n_replicates": 2000
+            }
+          },
+          "auroc_within_target": {
+            "stat_a": 0.7555888491033124,
+            "stat_b": 0.8152307787387,
+            "difference": -0.059641929635387614,
+            "ci_lo": -0.11564701629977411,
+            "ci_hi": -0.008587246928228176,
+            "excludes_zero": true
+          }
+        }
+      },
+      "overlap": {
+        "consensus_ipsae": {
+          "k": 20,
+          "mean_overlap": 11.6,
+          "n_targets": 15,
+          "per_target": {
+            "EGFR": 10,
+            "FGFR2": 7,
+            "IL10Ra": 18,
+            "IL2Ra": 13,
+            "IL7Ra": 9,
+            "InsulinR": 7,
+            "LTK": 15,
+            "Mdm2": 9,
+            "Pdl1": 14,
+            "SARS_CoV2_RBD": 15,
+            "TrkA": 11,
+            "VirB8": 13,
+            "pMHC_NY1": 12,
+            "pMHC_SILSY1": 8,
+            "sntx": 13
+          }
+        },
+        "af3_ipSAE_min": {
+          "k": 20,
+          "mean_overlap": 12.666666666666666,
+          "n_targets": 15,
+          "per_target": {
+            "EGFR": 12,
+            "FGFR2": 8,
+            "IL10Ra": 18,
+            "IL2Ra": 15,
+            "IL7Ra": 9,
+            "InsulinR": 8,
+            "LTK": 13,
+            "Mdm2": 9,
+            "Pdl1": 14,
+            "SARS_CoV2_RBD": 14,
+            "TrkA": 14,
+            "VirB8": 14,
+            "pMHC_NY1": 14,
+            "pMHC_SILSY1": 14,
+            "sntx": 14
+          }
+        }
+      }
+    },
+    "logistic_l2__LOTO": {
+      "name": "logistic_l2__LOTO",
+      "precision_at_k": {
+        "10": {
+          "precision": 0.41999999999999993,
+          "expected_binders": 4.199999999999999,
+          "n_targets": 15,
+          "per_target": {
+            "EGFR": {
+              "hits": 5,
+              "precision": 0.5,
+              "n": 434
+            },
+            "FGFR2": {
+              "hits": 9,
+              "precision": 0.9,
+              "n": 2123
+            },
+            "IL10Ra": {
+              "hits": 0,
+              "precision": 0.0,
+              "n": 22
+            },
+            "IL2Ra": {
+              "hits": 6,
+              "precision": 0.6,
+              "n": 66
+            },
+            "IL7Ra": {
+              "hits": 6,
+              "precision": 0.6,
+              "n": 171
+            },
+            "InsulinR": {
+              "hits": 5,
+              "precision": 0.5,
+              "n": 117
+            },
+            "LTK": {
+              "hits": 3,
+              "precision": 0.3,
+              "n": 33
+            },
+            "Mdm2": {
+              "hits": 5,
+              "precision": 0.5,
+              "n": 96
+            },
+            "Pdl1": {
+              "hits": 6,
+              "precision": 0.6,
+              "n": 95
+            },
+            "SARS_CoV2_RBD": {
+              "hits": 7,
+              "precision": 0.7,
+              "n": 99
+            },
+            "TrkA": {
+              "hits": 1,
+              "precision": 0.1,
+              "n": 128
+            },
+            "VirB8": {
+              "hits": 3,
+              "precision": 0.3,
+              "n": 99
+            },
+            "pMHC_NY1": {
+              "hits": 1,
+              "precision": 0.1,
+              "n": 41
+            },
+            "pMHC_SILSY1": {
+              "hits": 0,
+              "precision": 0.0,
+              "n": 96
+            },
+            "sntx": {
+              "hits": 6,
+              "precision": 0.6,
+              "n": 49
+            }
+          }
+        },
+        "20": {
+          "precision": 0.3166666666666666,
+          "expected_binders": 6.333333333333332,
+          "n_targets": 15,
+          "per_target": {
+            "EGFR": {
+              "hits": 6,
+              "precision": 0.3,
+              "n": 434
+            },
+            "FGFR2": {
+              "hits": 17,
+              "precision": 0.85,
+              "n": 2123
+            },
+            "IL10Ra": {
+              "hits": 2,
+              "precision": 0.1,
+              "n": 22
+            },
+            "IL2Ra": {
+              "hits": 6,
+              "precision": 0.3,
+              "n": 66
+            },
+            "IL7Ra": {
+              "hits": 10,
+              "precision": 0.5,
+              "n": 171
+            },
+            "InsulinR": {
+              "hits": 7,
+              "precision": 0.35,
+              "n": 117
+            },
+            "LTK": {
+              "hits": 3,
+              "precision": 0.15,
+              "n": 33
+            },
+            "Mdm2": {
+              "hits": 12,
+              "precision": 0.6,
+              "n": 96
+            },
+            "Pdl1": {
+              "hits": 8,
+              "precision": 0.4,
+              "n": 95
+            },
+            "SARS_CoV2_RBD": {
+              "hits": 7,
+              "precision": 0.35,
+              "n": 99
+            },
+            "TrkA": {
+              "hits": 3,
+              "precision": 0.15,
+              "n": 128
+            },
+            "VirB8": {
+              "hits": 5,
+              "precision": 0.25,
+              "n": 99
+            },
+            "pMHC_NY1": {
+              "hits": 1,
+              "precision": 0.05,
+              "n": 41
+            },
+            "pMHC_SILSY1": {
+              "hits": 1,
+              "precision": 0.05,
+              "n": 96
+            },
+            "sntx": {
+              "hits": 7,
+              "precision": 0.35,
+              "n": 49
+            }
+          }
+        },
+        "50": {
+          "precision": 0.2818181818181818,
+          "expected_binders": 14.09090909090909,
+          "n_targets": 11,
+          "per_target": {
+            "EGFR": {
+              "hits": 10,
+              "precision": 0.2,
+              "n": 434
+            },
+            "FGFR2": {
+              "hits": 37,
+              "precision": 0.74,
+              "n": 2123
+            },
+            "IL2Ra": {
+              "hits": 6,
+              "precision": 0.12,
+              "n": 66
+            },
+            "IL7Ra": {
+              "hits": 23,
+              "precision": 0.46,
+              "n": 171
+            },
+            "InsulinR": {
+              "hits": 16,
+              "precision": 0.32,
+              "n": 117
+            },
+            "Mdm2": {
+              "hits": 31,
+              "precision": 0.62,
+              "n": 96
+            },
+            "Pdl1": {
+              "hits": 11,
+              "precision": 0.22,
+              "n": 95
+            },
+            "SARS_CoV2_RBD": {
+              "hits": 7,
+              "precision": 0.14,
+              "n": 99
+            },
+            "TrkA": {
+              "hits": 5,
+              "precision": 0.1,
+              "n": 128
+            },
+            "VirB8": {
+              "hits": 7,
+              "precision": 0.14,
+              "n": 99
+            },
+            "pMHC_SILSY1": {
+              "hits": 2,
+              "precision": 0.04,
+              "n": 96
+            }
+          }
+        }
+      },
+      "secondary": {
+        "auroc_within_target": 0.78781689071537,
+        "ap_within_target": 0.4745179954576328,
+        "ap_pooled": 0.3785963207767214,
+        "ap_floor_pooled": 0.10738620877623331
+      },
+      "n_scored": 3669,
+      "n_unscored": 0,
+      "vs": {
+        "consensus_ipsae": {
+          "precision_at_k": {
+            "10": {
+              "stat_a": 0.41999999999999993,
+              "stat_b": 0.43333333333333335,
+              "difference": -0.01333333333333342,
+              "ci_lo": -0.08000000000000007,
+              "ci_hi": 0.05333333333333323,
+              "sign_consistency": 0.642,
+              "excludes_zero": false,
+              "n_replicates": 2000
+            },
+            "20": {
+              "stat_a": 0.3166666666666666,
+              "stat_b": 0.3366666666666666,
+              "difference": -0.020000000000000018,
+              "ci_lo": -0.0633333333333333,
+              "ci_hi": 0.023333333333333317,
+              "sign_consistency": 0.7855,
+              "excludes_zero": false,
+              "n_replicates": 2000
+            },
+            "50": {
+              "stat_a": 0.2818181818181818,
+              "stat_b": 0.28545454545454546,
+              "difference": -0.0036363636363636598,
+              "ci_lo": -0.02749999999999997,
+              "ci_hi": 0.01714285714285707,
+              "sign_consistency": 0.5875,
+              "excludes_zero": false,
+              "n_replicates": 2000
+            }
+          },
+          "auroc_within_target": {
+            "stat_a": 0.78781689071537,
+            "stat_b": 0.7865451583366762,
+            "difference": 0.001271732378693824,
+            "ci_lo": -0.039368465465789794,
+            "ci_hi": 0.04461018570766214,
+            "excludes_zero": false
+          }
+        },
+        "af3_ipSAE_min": {
+          "precision_at_k": {
+            "10": {
+              "stat_a": 0.41999999999999993,
+              "stat_b": 0.4599999999999999,
+              "difference": -0.03999999999999998,
+              "ci_lo": -0.08666666666666661,
+              "ci_hi": 0.00666666666666671,
+              "sign_consistency": 0.9415,
+              "excludes_zero": false,
+              "n_replicates": 2000
+            },
+            "20": {
+              "stat_a": 0.3166666666666666,
+              "stat_b": 0.3366666666666666,
+              "difference": -0.020000000000000018,
+              "ci_lo": -0.03999999999999998,
+              "ci_hi": -0.0033333333333332993,
+              "sign_consistency": 0.98,
+              "excludes_zero": true,
+              "n_replicates": 2000
+            },
+            "50": {
+              "stat_a": 0.2818181818181818,
+              "stat_b": 0.27090909090909093,
+              "difference": 0.010909090909090868,
+              "ci_lo": -0.020000000000000018,
+              "ci_hi": 0.05111111111111111,
+              "sign_consistency": 0.6915,
+              "excludes_zero": false,
+              "n_replicates": 2000
+            }
+          },
+          "auroc_within_target": {
+            "stat_a": 0.78781689071537,
+            "stat_b": 0.8152307787387,
+            "difference": -0.027413888023330002,
+            "ci_lo": -0.05321079654853939,
+            "ci_hi": -0.007148710724521512,
+            "excludes_zero": true
+          }
+        }
+      },
+      "overlap": {
+        "consensus_ipsae": {
+          "k": 20,
+          "mean_overlap": 12.066666666666666,
+          "n_targets": 15,
+          "per_target": {
+            "EGFR": 5,
+            "FGFR2": 9,
+            "IL10Ra": 18,
+            "IL2Ra": 13,
+            "IL7Ra": 10,
+            "InsulinR": 10,
+            "LTK": 16,
+            "Mdm2": 6,
+            "Pdl1": 12,
+            "SARS_CoV2_RBD": 17,
+            "TrkA": 11,
+            "VirB8": 13,
+            "pMHC_NY1": 17,
+            "pMHC_SILSY1": 8,
+            "sntx": 16
+          }
+        },
+        "af3_ipSAE_min": {
+          "k": 20,
+          "mean_overlap": 13.6,
+          "n_targets": 15,
+          "per_target": {
+            "EGFR": 9,
+            "FGFR2": 12,
+            "IL10Ra": 19,
+            "IL2Ra": 16,
+            "IL7Ra": 12,
+            "InsulinR": 10,
+            "LTK": 13,
+            "Mdm2": 8,
+            "Pdl1": 13,
+            "SARS_CoV2_RBD": 15,
+            "TrkA": 11,
+            "VirB8": 14,
+            "pMHC_NY1": 19,
+            "pMHC_SILSY1": 15,
+            "sntx": 18
+          }
+        }
+      }
+    },
+    "gradient_boosting__LOTO": {
+      "name": "gradient_boosting__LOTO",
+      "precision_at_k": {
+        "10": {
+          "precision": 0.33999999999999997,
+          "expected_binders": 3.3999999999999995,
+          "n_targets": 15,
+          "per_target": {
+            "EGFR": {
+              "hits": 4,
+              "precision": 0.4,
+              "n": 434
+            },
+            "FGFR2": {
+              "hits": 7,
+              "precision": 0.7,
+              "n": 2123
+            },
+            "IL10Ra": {
+              "hits": 0,
+              "precision": 0.0,
+              "n": 22
+            },
+            "IL2Ra": {
+              "hits": 6,
+              "precision": 0.6,
+              "n": 66
+            },
+            "IL7Ra": {
+              "hits": 3,
+              "precision": 0.3,
+              "n": 171
+            },
+            "InsulinR": {
+              "hits": 3,
+              "precision": 0.3,
+              "n": 117
+            },
+            "LTK": {
+              "hits": 3,
+              "precision": 0.3,
+              "n": 33
+            },
+            "Mdm2": {
+              "hits": 5,
+              "precision": 0.5,
+              "n": 96
+            },
+            "Pdl1": {
+              "hits": 7,
+              "precision": 0.7,
+              "n": 95
+            },
+            "SARS_CoV2_RBD": {
+              "hits": 6,
+              "precision": 0.6,
+              "n": 99
+            },
+            "TrkA": {
+              "hits": 1,
+              "precision": 0.1,
+              "n": 128
+            },
+            "VirB8": {
+              "hits": 4,
+              "precision": 0.4,
+              "n": 99
+            },
+            "pMHC_NY1": {
+              "hits": 0,
+              "precision": 0.0,
+              "n": 41
+            },
+            "pMHC_SILSY1": {
+              "hits": 0,
+              "precision": 0.0,
+              "n": 96
+            },
+            "sntx": {
+              "hits": 2,
+              "precision": 0.2,
+              "n": 49
+            }
+          }
+        },
+        "20": {
+          "precision": 0.3133333333333333,
+          "expected_binders": 6.266666666666666,
+          "n_targets": 15,
+          "per_target": {
+            "EGFR": {
+              "hits": 6,
+              "precision": 0.3,
+              "n": 434
+            },
+            "FGFR2": {
+              "hits": 14,
+              "precision": 0.7,
+              "n": 2123
+            },
+            "IL10Ra": {
+              "hits": 2,
+              "precision": 0.1,
+              "n": 22
+            },
+            "IL2Ra": {
+              "hits": 6,
+              "precision": 0.3,
+              "n": 66
+            },
+            "IL7Ra": {
+              "hits": 10,
+              "precision": 0.5,
+              "n": 171
+            },
+            "InsulinR": {
+              "hits": 8,
+              "precision": 0.4,
+              "n": 117
+            },
+            "LTK": {
+              "hits": 3,
+              "precision": 0.15,
+              "n": 33
+            },
+            "Mdm2": {
+              "hits": 12,
+              "precision": 0.6,
+              "n": 96
+            },
+            "Pdl1": {
+              "hits": 10,
+              "precision": 0.5,
+              "n": 95
+            },
+            "SARS_CoV2_RBD": {
+              "hits": 7,
+              "precision": 0.35,
+              "n": 99
+            },
+            "TrkA": {
+              "hits": 2,
+              "precision": 0.1,
+              "n": 128
+            },
+            "VirB8": {
+              "hits": 7,
+              "precision": 0.35,
+              "n": 99
+            },
+            "pMHC_NY1": {
+              "hits": 1,
+              "precision": 0.05,
+              "n": 41
+            },
+            "pMHC_SILSY1": {
+              "hits": 2,
+              "precision": 0.1,
+              "n": 96
+            },
+            "sntx": {
+              "hits": 4,
+              "precision": 0.2,
+              "n": 49
+            }
+          }
+        },
+        "50": {
+          "precision": 0.27636363636363637,
+          "expected_binders": 13.818181818181818,
+          "n_targets": 11,
+          "per_target": {
+            "EGFR": {
+              "hits": 12,
+              "precision": 0.24,
+              "n": 434
+            },
+            "FGFR2": {
+              "hits": 28,
+              "precision": 0.56,
+              "n": 2123
+            },
+            "IL2Ra": {
+              "hits": 6,
+              "precision": 0.12,
+              "n": 66
+            },
+            "IL7Ra": {
+              "hits": 22,
+              "precision": 0.44,
+              "n": 171
+            },
+            "InsulinR": {
+              "hits": 18,
+              "precision": 0.36,
+              "n": 117
+            },
+            "Mdm2": {
+              "hits": 32,
+              "precision": 0.64,
+              "n": 96
+            },
+            "Pdl1": {
+              "hits": 12,
+              "precision": 0.24,
+              "n": 95
+            },
+            "SARS_CoV2_RBD": {
+              "hits": 8,
+              "precision": 0.16,
+              "n": 99
+            },
+            "TrkA": {
+              "hits": 5,
+              "precision": 0.1,
+              "n": 128
+            },
+            "VirB8": {
+              "hits": 7,
+              "precision": 0.14,
+              "n": 99
+            },
+            "pMHC_SILSY1": {
+              "hits": 2,
+              "precision": 0.04,
+              "n": 96
+            }
+          }
+        }
+      },
+      "secondary": {
+        "auroc_within_target": 0.75282791273014,
+        "ap_within_target": 0.3854230954841737,
+        "ap_pooled": 0.320378533567793,
+        "ap_floor_pooled": 0.10738620877623331
+      },
+      "n_scored": 3669,
+      "n_unscored": 0,
+      "vs": {
+        "consensus_ipsae": {
+          "precision_at_k": {
+            "10": {
+              "stat_a": 0.33999999999999997,
+              "stat_b": 0.43333333333333335,
+              "difference": -0.09333333333333338,
+              "ci_lo": -0.17999999999999988,
+              "ci_hi": -1.1102230246251565e-16,
+              "sign_consistency": 0.98,
+              "excludes_zero": true,
+              "n_replicates": 2000
+            },
+            "20": {
+              "stat_a": 0.3133333333333333,
+              "stat_b": 0.3366666666666666,
+              "difference": -0.023333333333333317,
+              "ci_lo": -0.07666666666666666,
+              "ci_hi": 0.03333333333333338,
+              "sign_consistency": 0.7705,
+              "excludes_zero": false,
+              "n_replicates": 2000
+            },
+            "50": {
+              "stat_a": 0.27636363636363637,
+              "stat_b": 0.28545454545454546,
+              "difference": -0.009090909090909094,
+              "ci_lo": -0.0444444444444444,
+              "ci_hi": 0.020000000000000018,
+              "sign_consistency": 0.684,
+              "excludes_zero": false,
+              "n_replicates": 2000
+            }
+          },
+          "auroc_within_target": {
+            "stat_a": 0.75282791273014,
+            "stat_b": 0.7865451583366762,
+            "difference": -0.033717245606536106,
+            "ci_lo": -0.10724432424819581,
+            "ci_hi": 0.03801737597231098,
+            "excludes_zero": false
+          }
+        },
+        "af3_ipSAE_min": {
+          "precision_at_k": {
+            "10": {
+              "stat_a": 0.33999999999999997,
+              "stat_b": 0.4599999999999999,
+              "difference": -0.11999999999999994,
+              "ci_lo": -0.19333333333333325,
+              "ci_hi": -0.04666666666666658,
+              "sign_consistency": 0.999,
+              "excludes_zero": true,
+              "n_replicates": 2000
+            },
+            "20": {
+              "stat_a": 0.3133333333333333,
+              "stat_b": 0.3366666666666666,
+              "difference": -0.023333333333333317,
+              "ci_lo": -0.05666666666666659,
+              "ci_hi": 0.006666666666666765,
+              "sign_consistency": 0.9135,
+              "excludes_zero": false,
+              "n_replicates": 2000
+            },
+            "50": {
+              "stat_a": 0.27636363636363637,
+              "stat_b": 0.27090909090909093,
+              "difference": 0.005454545454545434,
+              "ci_lo": -0.013333333333333364,
+              "ci_hi": 0.028888888888888853,
+              "sign_consistency": 0.66,
+              "excludes_zero": false,
+              "n_replicates": 2000
+            }
+          },
+          "auroc_within_target": {
+            "stat_a": 0.75282791273014,
+            "stat_b": 0.8152307787387,
+            "difference": -0.06240286600855993,
+            "ci_lo": -0.11984549110791702,
+            "ci_hi": -0.010746432905536773,
+            "excludes_zero": true
+          }
+        }
+      },
+      "overlap": {
+        "consensus_ipsae": {
+          "k": 20,
+          "mean_overlap": 11.266666666666667,
+          "n_targets": 15,
+          "per_target": {
+            "EGFR": 5,
+            "FGFR2": 7,
+            "IL10Ra": 18,
+            "IL2Ra": 13,
+            "IL7Ra": 9,
+            "InsulinR": 9,
+            "LTK": 15,
+            "Mdm2": 9,
+            "Pdl1": 14,
+            "SARS_CoV2_RBD": 15,
+            "TrkA": 9,
+            "VirB8": 13,
+            "pMHC_NY1": 12,
+            "pMHC_SILSY1": 8,
+            "sntx": 13
+          }
+        },
+        "af3_ipSAE_min": {
+          "k": 20,
+          "mean_overlap": 12.4,
+          "n_targets": 15,
+          "per_target": {
+            "EGFR": 9,
+            "FGFR2": 8,
+            "IL10Ra": 18,
+            "IL2Ra": 15,
+            "IL7Ra": 9,
+            "InsulinR": 9,
+            "LTK": 13,
+            "Mdm2": 9,
+            "Pdl1": 14,
+            "SARS_CoV2_RBD": 14,
+            "TrkA": 12,
+            "VirB8": 14,
+            "pMHC_NY1": 14,
+            "pMHC_SILSY1": 14,
+            "sntx": 14
+          }
+        }
+      }
+    }
+  },
+  "n_features_screened": 20
+}
